@@ -1,0 +1,5 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="clock">
+<path id="Vector" d="M16 5C18.9169 5.00133 21.7139 6.16118 23.7758 8.22448C25.8377 10.2878 26.9957 13.0856 26.995 16.0025C26.9943 18.9194 25.8351 21.7167 23.7723 23.7791C21.7095 25.8414 18.9119 27 15.995 27C13.0781 27 10.2805 25.8414 8.21771 23.7791C6.15488 21.7167 4.99566 18.9194 4.995 16.0025C4.99434 13.0856 6.15228 10.2878 8.21417 8.22448C10.2761 6.16118 13.0731 5.00133 15.99 5M16 9V16L21 19" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#136957"/>
+</g>
+</svg>

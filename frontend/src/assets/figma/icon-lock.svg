@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Lock icon">
+<path id="Vector" d="M14 22V15C14 12.3478 15.0536 9.8043 16.9289 7.92893C18.8043 6.05357 21.3478 5 24 5C26.6522 5 29.1957 6.05357 31.0711 7.92893C32.9464 9.8043 34 12.3478 34 15V22" stroke-width="3" stroke="#084A40"/>
+<path id="Vector_2" d="M34 21H14C11.2386 21 9 23.2386 9 26V39C9 41.7614 11.2386 44 14 44H34C36.7614 44 39 41.7614 39 39V26C39 23.2386 36.7614 21 34 21Z" fill="#E4F2DF" stroke-width="3" stroke="#084A40"/>
+<path id="Vector_3" d="M24 34C25.6569 34 27 32.6569 27 31C27 29.3431 25.6569 28 24 28C22.3431 28 21 29.3431 21 31C21 32.6569 22.3431 34 24 34Z" fill="#084A40"/>
+<g id="Vector_4">
+<path d="M24 33V37Z" fill="black"/>
+<path d="M24 33V37" stroke-width="3" stroke="#084A40"/>
+</g>
+</g>
+</svg>
