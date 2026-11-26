@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import calendarSvg from "../../assets/figma/icon-calendar.svg";
 import tabletSvg from "../../assets/figma/icon-tablet.svg";
@@ -10,21 +11,28 @@ import { useDoctorWorkflow } from "../../context/DoctorWorkflowContext";
  */
 export function CarePlanPage() {
   const navigate = useNavigate();
-  const { carePlan, updateCarePlan, showMeConfirmed } = useDoctorWorkflow();
+  const { t } = useTranslation();
+  const {
+    carePlan,
+    updateCarePlan,
+    saveCarePlanToServer,
+    savingCarePlan,
+    showMeConfirmed,
+  } = useDoctorWorkflow();
 
   return (
     <>
       <div className="mb-5">
-        <h1 className="text-[32px] sm:text-[44px] font-bold leading-[1.12] tracking-[-1.6px] text-hv-ink">
-          Care plan
+        <h1 className="text-[32px] sm:text-[42px] font-bold leading-[1.15] tracking-[-1.2px] text-hv-ink">
+          {t("doctor.carePlan.title")}
         </h1>
         <p className="mt-1 text-[16px] sm:text-[18px] leading-[27px] text-hv-body">
-          Anjali Perera · for the patient to keep
+          {t("doctor.summaryClose.patientName")}
         </p>
         <p className="mt-2 text-[14px] leading-[21px] text-hv-body">
           {carePlan.sentToPatient
-            ? "Care plan sent to Anjali's phone (mock demo)."
-            : "Review the plan before sending."}
+            ? t("doctor.carePlan.planSentBtn")
+            : t("doctor.carePlan.patientPreviewSummary")}
         </p>
       </div>
 
@@ -33,24 +41,64 @@ export function CarePlanPage() {
         <div className="flex flex-col gap-4">
           <section className="bg-white border border-hv-border-soft rounded-[18px] p-[23px]">
             <h2 className="text-[20px] font-bold leading-[28px] text-hv-ink">
-              Next visit
+              {t("doctor.carePlan.nextVisitHeading")}
             </h2>
             <div className="mt-4 flex items-center gap-4">
               <span className="w-[64px] h-[56px] rounded-[12px] bg-hv-mint-chip flex items-center justify-center shrink-0">
                 <img src={calendarSvg} alt="" width={40} height={40} />
               </span>
-              <div>
-                <p className="text-[20px] font-bold leading-[28px] text-hv-ink">
-                  {carePlan.nextVisitLabel}
-                </p>
+              <div className="flex-1 min-w-0">
+                <input
+                  type="text"
+                  aria-label={t("doctor.carePlan.nextVisitInputAria")}
+                  value={carePlan.nextVisitLabel}
+                  onChange={(e) => updateCarePlan({ nextVisitLabel: e.target.value })}
+                  className="w-full h-[40px] px-3 rounded-[10px] border border-hv-border-soft text-[15px] font-bold text-hv-ink"
+                />
                 <p className="mt-1 text-[14px] text-hv-body">{carePlan.clinicName}</p>
               </div>
             </div>
           </section>
 
+          <section className="bg-white border border-hv-border-soft rounded-[18px] p-[23px] space-y-3">
+            <div>
+              <label className="block text-[13px] font-bold text-hv-ink mb-1">
+                {t("doctor.carePlan.findingsLabel")}
+              </label>
+              <textarea
+                rows={2}
+                value={carePlan.findings}
+                onChange={(e) => updateCarePlan({ findings: e.target.value })}
+                className="w-full p-2.5 rounded-[10px] border border-hv-border-soft text-[13px] text-hv-ink"
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-bold text-hv-ink mb-1">
+                {t("doctor.carePlan.actionsSummaryLabel")}
+              </label>
+              <textarea
+                rows={2}
+                value={carePlan.actionsSummary}
+                onChange={(e) => updateCarePlan({ actionsSummary: e.target.value })}
+                className="w-full p-2.5 rounded-[10px] border border-hv-border-soft text-[13px] text-hv-ink"
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-bold text-hv-ink mb-1">
+                {t("doctor.carePlan.warningSignsLabel")}
+              </label>
+              <textarea
+                rows={2}
+                value={carePlan.warningSigns}
+                onChange={(e) => updateCarePlan({ warningSigns: e.target.value })}
+                className="w-full p-2.5 rounded-[10px] border border-hv-border-soft text-[13px] text-hv-ink"
+              />
+            </div>
+          </section>
+
           <section className="bg-white border border-hv-border-soft rounded-[18px] p-[23px]">
             <h2 className="text-[20px] font-bold leading-[28px] text-hv-ink">
-              Medicine schedule
+              {t("doctor.carePlan.medicinesHeading")}
             </h2>
             <div className="mt-4 space-y-4">
               {carePlan.medicines.map((med) => (
@@ -71,22 +119,24 @@ export function CarePlanPage() {
 
           <section className="bg-white border border-hv-border-soft rounded-[18px] p-[23px] space-y-4">
             <h2 className="text-[20px] font-bold leading-[28px] text-hv-ink">
-              Reminders
+              {t("doctor.carePlan.remindersHeading")}
             </h2>
 
             <div className="flex items-center justify-between gap-3">
               <span className="text-[14px] text-hv-ink">
-                Remind with vibration and flash
+                {t("doctor.carePlan.vibrateReminder")}
               </span>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 shrink-0">
                 <span className="text-[14px] text-hv-sidebar-active">
-                  {carePlan.vibrateAndFlash ? "On" : "Off"}
+                  {carePlan.vibrateAndFlash
+                    ? t("doctor.settings.onLabel")
+                    : t("doctor.settings.offLabel")}
                 </span>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={carePlan.vibrateAndFlash}
-                  aria-label="Remind with vibration and flash"
+                  aria-label={t("doctor.carePlan.vibrateReminder")}
                   onClick={() =>
                     updateCarePlan({ vibrateAndFlash: !carePlan.vibrateAndFlash })
                   }
@@ -104,16 +154,20 @@ export function CarePlanPage() {
             </div>
 
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[14px] text-hv-ink">Remind the day before</span>
-              <div className="flex items-center gap-3">
+              <span className="text-[14px] text-hv-ink">
+                {t("doctor.carePlan.dayBeforeReminder")}
+              </span>
+              <div className="flex items-center gap-3 shrink-0">
                 <span className="text-[14px] text-hv-sidebar-active">
-                  {carePlan.dayBeforeReminder ? "On" : "Off"}
+                  {carePlan.dayBeforeReminder
+                    ? t("doctor.settings.onLabel")
+                    : t("doctor.settings.offLabel")}
                 </span>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={carePlan.dayBeforeReminder}
-                  aria-label="Remind the day before"
+                  aria-label={t("doctor.carePlan.dayBeforeReminder")}
                   onClick={() =>
                     updateCarePlan({ dayBeforeReminder: !carePlan.dayBeforeReminder })
                   }
@@ -136,23 +190,25 @@ export function CarePlanPage() {
         <div className="flex flex-col gap-3">
           <section className="bg-white border border-hv-border-soft rounded-[18px] p-[23px]">
             <h2 className="text-[20px] font-bold leading-[28px] text-hv-ink">
-              What Anjali will see
+              {t("doctor.carePlan.patientPreviewHeading")}
             </h2>
 
             {/* Phone preview frame */}
             <div className="mx-auto mt-4 w-[288px] bg-hv-page-warm border-[3px] border-hv-ink rounded-[28px] px-3 pt-2 pb-3">
               <div className="mx-auto w-[56px] h-[4px] rounded-[2px] bg-hv-ink mb-3" />
-              <p className="text-[14px] text-hv-sidebar-active">HerVoice Care</p>
+              <p className="text-[14px] text-hv-sidebar-active">
+                {t("common.appName")}
+              </p>
               <p className="mt-1 text-[20px] font-bold leading-[28px] text-hv-ink">
-                Your care summary
+                {t("doctor.sharedPreview.careSummaryTitle")}
               </p>
 
               <div className="mt-3 space-y-2">
                 <div className="bg-white border border-hv-border-soft rounded-[14px] p-2.5 flex items-center gap-2.5">
                   <img src={calendarSvg} alt="" width={30} height={30} />
                   <div>
-                    <p className="text-[9px] font-bold tracking-[0.8px] text-[#065f46]">
-                      NEXT VISIT
+                    <p className="text-[9px] font-bold tracking-[0.8px] text-[#065f46] uppercase">
+                      {t("doctor.summaryClose.nextVisitEyebrow")}
                     </p>
                     <p className="text-[11px] leading-[15px] text-hv-ink">
                       {carePlan.nextVisitLabel} · {carePlan.clinicName}
@@ -179,24 +235,34 @@ export function CarePlanPage() {
               </div>
 
               <div className="mt-4 space-y-1 text-[12px] text-hv-body">
-                <p>Vibration and flash · {carePlan.vibrateAndFlash ? "On" : "Off"}</p>
-                <p>Day-before reminder · {carePlan.dayBeforeReminder ? "On" : "Off"}</p>
+                <p>
+                  {t("doctor.carePlan.vibrateReminder")} ·{" "}
+                  {carePlan.vibrateAndFlash
+                    ? t("doctor.settings.onLabel")
+                    : t("doctor.settings.offLabel")}
+                </p>
+                <p>
+                  {t("doctor.carePlan.dayBeforeReminder")} ·{" "}
+                  {carePlan.dayBeforeReminder
+                    ? t("doctor.settings.onLabel")
+                    : t("doctor.settings.offLabel")}
+                </p>
               </div>
 
               <div className="mx-auto mt-4 w-[80px] h-[4px] rounded-[2px] bg-hv-ink" />
             </div>
 
             <p className="mt-3 text-[12px] text-hv-body">
-              The same plan, in Anjali&apos;s picture style.
+              {t("doctor.carePlan.patientPreviewSummary")}
             </p>
           </section>
 
-          <div className="bg-hv-mint-chip rounded-[12px] h-[40px] px-3 flex items-center gap-2.5">
+          <div className="bg-hv-mint-chip rounded-[12px] min-h-[40px] px-3 py-2 flex items-center gap-2.5">
             <img src={tickSvg} alt="" width={24} height={24} />
-            <span className="text-[16px] font-bold text-hv-sidebar-active">
+            <span className="text-[15px] font-bold text-hv-sidebar-active leading-snug">
               {showMeConfirmed
-                ? "Understanding checked: Matched"
-                : "Understanding checked: Matched (demo)"}
+                ? t("doctor.carePlan.understandingMatched")
+                : t("doctor.carePlan.understandingPending")}
             </span>
           </div>
 
@@ -205,25 +271,28 @@ export function CarePlanPage() {
               <button
                 type="button"
                 onClick={() => navigate("/doctor/summary-close")}
-                className="h-[48px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
+                className="min-h-[48px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[15px] font-bold transition-colors leading-snug"
               >
-                Summary and close
+                {t("doctor.carePlan.summaryAndCloseBtn")}
               </button>
             ) : (
               <button
                 type="button"
-                onClick={() => updateCarePlan({ sentToPatient: true })}
-                className="h-[48px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
+                disabled={savingCarePlan}
+                onClick={() => void saveCarePlanToServer(true)}
+                className="min-h-[48px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] disabled:opacity-70 text-white rounded-[14px] text-[15px] font-bold transition-colors leading-snug"
               >
-                Send plan to patient
+                {savingCarePlan
+                  ? t("doctor.carePlan.savingPlanBtn")
+                  : t("doctor.carePlan.sendPlanBtn")}
               </button>
             )}
             <button
               type="button"
               onClick={() => navigate("/doctor/consultation/HV-042")}
-              className="h-[48px] bg-white hover:bg-hv-mint-card/40 border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[16px] font-bold transition-colors"
+              className="min-h-[48px] px-4 py-2 bg-white hover:bg-hv-mint-card/40 border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[15px] font-bold transition-colors leading-snug"
             >
-              Back to consultation
+              {t("doctor.carePlan.backConsultationBtn")}
             </button>
           </div>
         </div>

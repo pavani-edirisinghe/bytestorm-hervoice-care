@@ -14,10 +14,13 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { StatusChip } from "../../components/doctor/StatusChip";
+import { useDoctorWorkflow } from "../../context/DoctorWorkflowContext";
+import { MOBILE_WEB_URL } from "../../services/doctorAdminApi";
 import { mockApi } from "../../services/mockApi";
-import type { Appointment, ConsultationNote } from "../../types";
+import type { Appointment, ConsultationNote } from "@hervoice/shared";
 
 /**
  * Preserved supporting Doctor routes (/doctor/appointments, /doctor/patients, /doctor/consultation/:id)
@@ -25,19 +28,16 @@ import type { Appointment, ConsultationNote } from "../../types";
  */
 export function AppointmentPage() {
   const navigate = useNavigate();
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const { t } = useTranslation();
+  const { appointments, setSelectedAppointmentId } = useDoctorWorkflow();
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("All appointments");
-
-  useEffect(() => {
-    mockApi.getAppointments().then(setAppointments);
-  }, []);
+  const [filter, setFilter] = useState("ALL");
 
   const visible = appointments.filter((item) => {
     const matchesSearch = `${item.patient} ${item.subtitle} ${item.communication}`
       .toLowerCase()
       .includes(search.toLowerCase());
-    return matchesSearch && (filter === "All appointments" || item.status === filter);
+    return matchesSearch && (filter === "ALL" || item.status === filter);
   });
 
   return (
@@ -45,21 +45,21 @@ export function AppointmentPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
           <p className="text-[12px] font-bold tracking-[1.1px] text-hv-sidebar-active uppercase">
-            Schedule
+            {t("doctor.supportingPages.scheduleEyebrow")}
           </p>
-          <h1 className="mt-1 text-[32px] font-bold leading-[42px] tracking-[-1.6px] text-hv-ink">
-            Appointments
+          <h1 className="mt-1 text-[32px] font-bold leading-[42px] tracking-[-1.2px] text-hv-ink">
+            {t("doctor.supportingPages.appointmentsTitle")}
           </h1>
           <p className="text-[15px] text-hv-muted">
-            Review today&apos;s patient schedule and communication needs (mock data).
+            {t("doctor.supportingPages.appointmentsSub")}
           </p>
         </div>
         <button
           type="button"
-          className="h-[44px] px-4 rounded-[12px] bg-hv-sidebar text-white text-[14px] font-bold inline-flex items-center gap-2 hover:bg-[#063b33]"
-          onClick={() => window.alert("Appointment creation is a demo-only interaction.")}
+          className="min-h-[44px] px-4 py-2 rounded-[12px] bg-hv-sidebar text-white text-[14px] font-bold inline-flex items-center gap-2 hover:bg-[#063b33]"
+          onClick={() => window.alert(t("doctor.supportingPages.newAppointmentDemoAlert"))}
         >
-          <Plus size={16} /> New appointment
+          <Plus size={16} /> {t("doctor.supportingPages.newAppointmentBtn")}
         </button>
       </div>
 
@@ -70,21 +70,21 @@ export function AppointmentPage() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search patients..."
-              aria-label="Search patients"
+              placeholder={t("doctor.supportingPages.searchPlaceholder")}
+              aria-label={t("doctor.supportingPages.searchAria")}
               className="w-full text-[14px] text-hv-ink placeholder:text-hv-muted outline-none"
             />
           </div>
           <select
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            aria-label="Filter appointments"
+            aria-label={t("doctor.supportingPages.filterAria")}
             className="h-[42px] px-3 border border-hv-border-soft rounded-[12px] text-[14px] text-hv-ink bg-white"
           >
-            <option>All appointments</option>
-            <option>Completed</option>
-            <option>Checked in</option>
-            <option>Scheduled</option>
+            <option value="ALL">{t("doctor.supportingPages.allFilter")}</option>
+            <option value="Completed">{t("common.statuses.completed")}</option>
+            <option value="Checked in">{t("common.statuses.checkedIn")}</option>
+            <option value="Scheduled">{t("common.statuses.scheduled")}</option>
           </select>
         </div>
 
@@ -94,10 +94,16 @@ export function AppointmentPage() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => navigate(`/doctor/consultation/${item.id}`)}
-                className={`w-full min-h-[84px] px-2 flex items-center justify-between gap-3 text-left hover:bg-hv-page/70 ${
-                  idx < visible.length - 1 ? "border-b border-hv-border" : ""
-                }`}
+                onClick={() => {
+                  if (item.appointmentId) {
+                    setSelectedAppointmentId(item.appointmentId);
+                    navigate("/doctor/approved-summary");
+                  } else {
+                    navigate(`/doctor/consultation/${item.id}`);
+                  }
+                }}
+                className={`w-full min-h-[84px] px-2 py-2 flex items-center justify-between gap-3 text-left hover:bg-hv-page/70 ${idx < visible.length - 1 ? "border-b border-hv-border" : ""
+                  }`}
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <span className="w-[70px] text-[16px] font-bold text-hv-ink shrink-0">
@@ -116,8 +122,12 @@ export function AppointmentPage() {
           </div>
         ) : (
           <div className="py-14 text-center text-hv-muted">
-            <p className="text-[16px] font-bold text-hv-ink">No appointments found</p>
-            <p className="text-[14px] mt-1">Try adjusting your search or filter.</p>
+            <p className="text-[16px] font-bold text-hv-ink">
+              {t("doctor.supportingPages.noFoundTitle")}
+            </p>
+            <p className="text-[14px] mt-1">
+              {t("doctor.supportingPages.noFoundSub")}
+            </p>
           </div>
         )}
       </div>
@@ -126,48 +136,49 @@ export function AppointmentPage() {
 }
 
 export function PatientsPage() {
-  const [patients, setPatients] = useState<Appointment[]>([]);
-  useEffect(() => {
-    mockApi.getAppointments().then(setPatients);
-  }, []);
+  const { t } = useTranslation();
+  const { appointments: patients } = useDoctorWorkflow();
 
   return (
     <>
       <div className="mb-6">
         <p className="text-[12px] font-bold tracking-[1.1px] text-hv-sidebar-active uppercase">
-          Care team
+          {t("doctor.supportingPages.careTeamEyebrow")}
         </p>
-        <h1 className="mt-1 text-[32px] font-bold leading-[42px] tracking-[-1.6px] text-hv-ink">
-          Patients
+        <h1 className="mt-1 text-[32px] font-bold leading-[42px] tracking-[-1.2px] text-hv-ink">
+          {t("doctor.supportingPages.patientsTitle")}
         </h1>
         <p className="text-[15px] text-hv-muted">
-          Demo directory with patient-selected communication preferences.
+          {t("doctor.supportingPages.patientsSub")}
         </p>
       </div>
 
       <div className="bg-white border border-hv-border rounded-[18px] overflow-hidden">
-        <div className="p-5 flex items-center justify-between border-b border-hv-border">
+        <div className="p-5 flex items-center justify-between gap-2 border-b border-hv-border">
           <div>
-            <h2 className="text-[18px] font-bold text-hv-ink">Recent patients</h2>
+            <h2 className="text-[18px] font-bold text-hv-ink">
+              {t("doctor.supportingPages.recentPatientsHeading")}
+            </h2>
             <p className="text-[13px] text-hv-muted">
-              {patients.length} fictional patient profiles
+              {t("doctor.supportingPages.fictionalProfilesCount", {
+                count: patients.length,
+              })}
             </p>
           </div>
           <button
             type="button"
-            className="h-[40px] px-4 rounded-[12px] border border-hv-border-btn text-[14px] font-bold text-hv-sidebar-active hover:bg-hv-mint-card inline-flex items-center gap-1.5"
-            onClick={() => window.alert("Patient creation is a demo-only interaction.")}
+            className="min-h-[40px] px-4 py-1.5 rounded-[12px] border border-hv-border-btn text-[14px] font-bold text-hv-sidebar-active hover:bg-hv-mint-card inline-flex items-center gap-1.5 shrink-0"
+            onClick={() => window.alert(t("doctor.supportingPages.addPatientDemoAlert"))}
           >
-            <Plus size={16} /> Add patient
+            <Plus size={16} /> {t("doctor.supportingPages.addPatientBtn")}
           </button>
         </div>
         <div>
           {patients.map((patient, idx) => (
             <div
               key={patient.id}
-              className={`flex items-center gap-4 px-5 py-4 ${
-                idx > 0 ? "border-t border-hv-border" : ""
-              }`}
+              className={`flex items-center gap-4 px-5 py-4 ${idx > 0 ? "border-t border-hv-border" : ""
+                }`}
             >
               <span className="size-10 rounded-full bg-hv-mint-chip text-hv-sidebar-active text-[13px] font-bold grid place-items-center shrink-0">
                 {patient.initials}
@@ -181,11 +192,15 @@ export function PatientsPage() {
                 </p>
               </div>
               <div className="text-right hidden sm:block">
-                <p className="text-[11px] text-hv-muted uppercase">Visit</p>
+                <p className="text-[11px] text-hv-muted uppercase">
+                  {t("doctor.supportingPages.visitColumnLabel")}
+                </p>
                 <p className="text-[13px] text-hv-ink">{patient.time}</p>
               </div>
               <Link
-                aria-label={`Open consultation for ${patient.patient}`}
+                aria-label={t("doctor.supportingPages.openConsultationAria", {
+                  name: patient.patient,
+                })}
                 to={`/doctor/consultation/${patient.id}`}
                 className="p-2 text-hv-muted hover:text-hv-ink"
               >
@@ -198,10 +213,7 @@ export function PatientsPage() {
 
       <div className="mt-4 flex items-center gap-2 text-[13px] text-hv-muted">
         <ShieldCheck size={16} className="text-hv-sidebar-active shrink-0" />
-        <span>
-          Patients control what information they share. These profiles are sample data
-          for UI preview only.
-        </span>
+        <span>{t("clinicalReviewGlossary.patientControlledSharingSummary")}</span>
       </div>
     </>
   );
@@ -209,6 +221,7 @@ export function PatientsPage() {
 
 export function ConsultationPage() {
   const { id = "HV-042" } = useParams();
+  const { t } = useTranslation();
   const [appointment, setAppointment] = useState<Appointment | undefined>();
   const [note, setNote] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
@@ -222,18 +235,19 @@ export function ConsultationPage() {
     event.preventDefault();
     const item: ConsultationNote = { appointmentId: id, text: note, savedAt: "" };
     const saved = await mockApi.saveConsultationNote(item);
+    const formatted = new Date(saved.savedAt).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
     setSavedMessage(
-      `Demo note acknowledged at ${new Date(saved.savedAt).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      })}. Not stored or sent.`,
+      t("doctor.supportingPages.demoNoteSavedAt", { time: formatted }),
     );
   };
 
   if (!appointment) {
     return (
       <div className="py-12 text-[14px] text-hv-muted">
-        Loading demo consultation…
+        {t("doctor.supportingPages.loadingConsultation")}
       </div>
     );
   }
@@ -241,40 +255,47 @@ export function ConsultationPage() {
   return (
     <>
       <div className="flex items-center gap-2 mb-4 text-[13px] text-hv-muted">
-        <Link to="/doctor" className="inline-flex items-center gap-1.5 text-hv-sidebar-active font-bold">
-          <ArrowLeft size={15} /> Dashboard
+        <Link
+          to="/doctor"
+          className="inline-flex items-center gap-1.5 text-hv-sidebar-active font-bold"
+        >
+          <ArrowLeft size={15} /> {t("doctor.layout.nav.dashboard")}
         </Link>
         <span>/</span>
-        <span>Consultation</span>
+        <span>{t("doctor.layout.nav.consultation")}</span>
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
           <p className="text-[12px] font-bold tracking-[1.1px] text-hv-sidebar-active uppercase">
-            Patient session
+            {t("doctor.supportingPages.patientSessionEyebrow")}
           </p>
-          <h1 className="mt-1 text-[32px] font-bold leading-[42px] tracking-[-1.6px] text-hv-ink">
-            Consultation · {appointment.patient}
+          <h1 className="mt-1 text-[32px] font-bold leading-[42px] tracking-[-1.2px] text-hv-ink">
+            {t("doctor.supportingPages.consultationHeading", {
+              name: appointment.patient,
+            })}
           </h1>
           <p className="text-[15px] text-hv-muted">
-            A private, accessible space to support communication.
+            {t("doctor.supportingPages.consultationSub")}
           </p>
         </div>
         <button
           type="button"
-          className="h-[44px] px-4 rounded-[12px] bg-white border border-hv-border-btn text-[14px] font-bold text-hv-ink inline-flex items-center gap-2 hover:bg-hv-mint-card/40 disabled:opacity-60"
+          className="min-h-[44px] px-4 py-2 rounded-[12px] bg-white border border-hv-border-btn text-[14px] font-bold text-hv-ink inline-flex items-center gap-2 hover:bg-hv-mint-card/40 disabled:opacity-60"
           onClick={() => setEnded(true)}
           disabled={ended}
         >
           {ended ? <Check size={16} /> : <X size={16} />}
-          {ended ? "Session ended" : "End session"}
+          {ended
+            ? t("doctor.supportingPages.sessionEndedBtn")
+            : t("doctor.supportingPages.endSessionBtn")}
         </button>
       </div>
 
       {ended && (
         <div className="mb-4 flex items-center gap-2 rounded-[12px] bg-hv-mint-card border border-hv-border px-4 py-3 text-[13px] text-hv-ink">
           <CheckCircle2 size={16} className="text-hv-sidebar-active shrink-0" />
-          Demo session ended. No patient information was transmitted or saved.
+          {t("doctor.supportingPages.sessionEndedNotice")}
         </div>
       )}
 
@@ -287,11 +308,12 @@ export function ConsultationPage() {
               </span>
               <div className="flex-1 min-w-0">
                 <p className="text-[11px] font-bold tracking-[1px] text-hv-sidebar-active uppercase">
-                  Patient
+                  {t("doctor.supportingPages.patientEyebrow")}
                 </p>
                 <h2 className="text-[20px] font-bold text-hv-ink">{appointment.patient}</h2>
                 <p className="text-[13px] text-hv-muted">
-                  {appointment.id} · Today, {appointment.time}
+                  {appointment.id} ·{" "}
+                  {t("doctor.supportingPages.todayAt", { time: appointment.time })}
                 </p>
               </div>
               <StatusChip status={appointment.status} />
@@ -305,30 +327,29 @@ export function ConsultationPage() {
               </span>
               <div className="flex-1">
                 <p className="text-[13px] font-bold text-hv-ink">
-                  Communication preference
+                  {t("doctor.supportingPages.commPrefHeading")}
                 </p>
                 <p className="text-[13px] text-hv-muted">{appointment.communication}</p>
               </div>
               <span className="px-2.5 py-1 rounded-[10px] bg-hv-mint-card text-[11px] font-bold text-hv-sidebar-active">
-                Patient selected
+                {t("doctor.supportingPages.patientSelectedBadge")}
               </span>
             </div>
 
             <div className="mt-4 flex items-start gap-2 rounded-[12px] bg-hv-mint-card p-3 text-[12px] text-hv-ink">
               <ShieldCheck size={16} className="text-hv-sidebar-active shrink-0 mt-0.5" />
-              <span>
-                Ask the patient how they&apos;d like to communicate today. Preferences can
-                be updated by the patient at any time.
-              </span>
+              <span>{t("doctor.supportingPages.askCommHint")}</span>
             </div>
           </section>
 
           <section className="bg-white border border-hv-border rounded-[18px] p-5">
             <div className="flex items-center justify-between mb-3">
               <div>
-                <h2 className="text-[16px] font-bold text-hv-ink">Session notes</h2>
+                <h2 className="text-[16px] font-bold text-hv-ink">
+                  {t("doctor.supportingPages.sessionNotesHeading")}
+                </h2>
                 <p className="text-[12px] text-hv-muted">
-                  Optional notes for this local demo only
+                  {t("doctor.supportingPages.sessionNotesSub")}
                 </p>
               </div>
               <span className="size-8 rounded-[8px] bg-hv-status-checked-bg text-hv-status-checked-text grid place-items-center">
@@ -340,7 +361,7 @@ export function ConsultationPage() {
                 className="block text-[13px] font-bold text-hv-ink mb-2"
                 htmlFor="consult-note"
               >
-                Notes
+                {t("doctor.supportingPages.notesLabel")}
               </label>
               <textarea
                 id="consult-note"
@@ -349,19 +370,19 @@ export function ConsultationPage() {
                   setNote(event.target.value);
                   setSavedMessage("");
                 }}
-                placeholder="Add a note about communication preferences or next steps..."
+                placeholder={t("doctor.supportingPages.notesPlaceholder")}
                 rows={5}
                 className="w-full p-3 border border-hv-border-soft rounded-[12px] text-[14px] text-hv-ink placeholder:text-hv-muted focus:outline-none focus:border-hv-sidebar-active"
               />
               <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span className="text-[12px] text-hv-muted">
-                  Not stored or sent to a server.
+                  {t("doctor.supportingPages.notStoredNote")}
                 </span>
                 <button
                   type="submit"
-                  className="h-[42px] px-4 rounded-[12px] bg-hv-sidebar text-white text-[14px] font-bold inline-flex items-center justify-center gap-2 hover:bg-[#063b33]"
+                  className="min-h-[42px] px-4 py-1.5 rounded-[12px] bg-hv-sidebar text-white text-[14px] font-bold inline-flex items-center justify-center gap-2 hover:bg-[#063b33]"
                 >
-                  <Check size={16} /> Save demo note
+                  <Check size={16} /> {t("doctor.supportingPages.saveDemoNoteBtn")}
                 </button>
               </div>
             </form>
@@ -376,14 +397,18 @@ export function ConsultationPage() {
 
         <aside className="flex flex-col gap-4">
           <section className="bg-white border border-hv-border rounded-[18px] p-4">
-            <h2 className="text-[16px] font-bold text-hv-ink mb-1">Session tools</h2>
-            <p className="text-[12px] text-hv-muted mb-3">Communication support</p>
+            <h2 className="text-[16px] font-bold text-hv-ink mb-1">
+              {t("doctor.supportingPages.sessionToolsHeading")}
+            </h2>
+            <p className="text-[12px] text-hv-muted mb-3">
+              {t("doctor.supportingPages.communicationSupportSub")}
+            </p>
             <div className="divide-y divide-hv-border">
               <button
                 type="button"
                 className="w-full py-3 flex items-center gap-3 text-left hover:bg-hv-page/60 rounded-lg px-1"
                 onClick={() =>
-                  window.alert("Live transcription is not enabled in this demo.")
+                  window.alert(t("doctor.supportingPages.liveTranscriptionAlert"))
                 }
               >
                 <span className="size-8 rounded-[8px] bg-hv-mint-chip text-hv-sidebar-active grid place-items-center shrink-0">
@@ -391,9 +416,11 @@ export function ConsultationPage() {
                 </span>
                 <span className="flex-1">
                   <strong className="block text-[13px] text-hv-ink">
-                    Live transcription
+                    {t("doctor.supportingPages.liveTranscriptionTitle")}
                   </strong>
-                  <small className="text-[11px] text-hv-muted">Not enabled in demo</small>
+                  <small className="text-[11px] text-hv-muted">
+                    {t("doctor.supportingPages.notEnabledDemo")}
+                  </small>
                 </span>
                 <ChevronRight size={16} className="text-hv-muted" />
               </button>
@@ -401,7 +428,7 @@ export function ConsultationPage() {
                 type="button"
                 className="w-full py-3 flex items-center gap-3 text-left hover:bg-hv-page/60 rounded-lg px-1"
                 onClick={() =>
-                  window.alert("Interpreter booking is not enabled in this demo.")
+                  window.alert(t("doctor.supportingPages.requestInterpreterAlert"))
                 }
               >
                 <span className="size-8 rounded-[8px] bg-hv-status-checked-bg text-hv-status-checked-text grid place-items-center shrink-0">
@@ -409,40 +436,41 @@ export function ConsultationPage() {
                 </span>
                 <span className="flex-1">
                   <strong className="block text-[13px] text-hv-ink">
-                    Request an interpreter
+                    {t("doctor.supportingPages.requestInterpreterTitle")}
                   </strong>
                   <small className="text-[11px] text-hv-muted">
-                    Explore communication options
+                    {t("doctor.supportingPages.requestInterpreterSub")}
                   </small>
                 </span>
                 <ChevronRight size={16} className="text-hv-muted" />
               </button>
-              <Link
-                to="/patient"
+              <a
+                href={MOBILE_WEB_URL}
                 className="w-full py-3 flex items-center gap-3 text-left hover:bg-hv-page/60 rounded-lg px-1"
               >
                 <span className="size-8 rounded-[8px] bg-hv-mint-chip text-hv-sidebar-active grid place-items-center shrink-0">
                   <Heart size={16} />
                 </span>
                 <span className="flex-1">
-                  <strong className="block text-[13px] text-hv-ink">Patient view</strong>
+                  <strong className="block text-[13px] text-hv-ink">
+                    {t("common.patientView")}
+                  </strong>
                   <small className="text-[11px] text-hv-muted">
-                    Preview patient experience
+                    {t("doctor.supportingPages.previewPatientSub")}
                   </small>
                 </span>
                 <ChevronRight size={16} className="text-hv-muted" />
-              </Link>
+              </a>
             </div>
           </section>
 
           <div className="bg-hv-status-checked-bg border border-[#d8b86f] rounded-[16px] p-4 text-hv-status-checked-text">
             <div className="flex items-center gap-2 font-bold text-[13px]">
               <LockKeyhole size={15} />
-              <span>Demo only</span>
+              <span>{t("doctor.supportingPages.demoOnlyTitle")}</span>
             </div>
             <p className="mt-1.5 text-[12px] leading-[1.5]">
-              No medical advice, clinical decisions, real-time communication, or secure
-              data sharing is provided here.
+              {t("doctor.supportingPages.demoOnlyBody")}
             </p>
           </div>
         </aside>

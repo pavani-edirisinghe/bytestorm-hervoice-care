@@ -5,7 +5,7 @@ import type {
   ConsultationNote,
   PrivateMomentAlert,
   VisitCodeLookupResult,
-} from "../types";
+} from "@hervoice/shared";
 
 // Clearly identified local mock data for frontend preview only.
 // No real patient data, backend API, or QR security is implemented.
@@ -113,6 +113,9 @@ export const initialConsultationMessages: ConsultationMessage[] = [
 ];
 
 export const initialCarePlan: CarePlanState = {
+  findings: "Mild abdominal discomfort on gentle exam; nothing acute noted.",
+  actionsSummary: "Rest today · Drink clean water often · Eat light meals",
+  warningSigns: "Return promptly for severe worsening pain, high fever, or fainting.",
   nextVisitLabel: "23 November · 10:30 AM",
   clinicName: "Kandy Teaching Clinic",
   medicines: [

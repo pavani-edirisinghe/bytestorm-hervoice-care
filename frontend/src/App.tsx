@@ -1,18 +1,24 @@
-import { useRef } from "react";
-import { Route, Routes } from "react-router-dom";
+import { useRef, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { DoctorLayout } from "./components/doctor/DoctorLayout";
-import { DisguisedNotesPage } from "./components/patient/PatientChrome";
+import {
+  AuthProvider,
+  RequireAdminAuth,
+  RequireDoctorAuth,
+} from "./context/AuthContext";
 import {
   DoctorWorkflowProvider,
   useDoctorWorkflow,
 } from "./context/DoctorWorkflowContext";
-import { PatientWorkflowProvider } from "./context/PatientWorkflowContext";
+import { ClinicAdminPortalPage } from "./pages/admin/ClinicAdminPortalPage";
+import { ClinicAdminSignInPage } from "./pages/admin/ClinicAdminSignInPage";
 import { ApprovedSummaryPage } from "./pages/doctor/ApprovedSummaryPage";
 import { CarePlanPage } from "./pages/doctor/CarePlanPage";
 import {
   ConsultationPage,
   ConsultationWorkspacePage,
 } from "./pages/doctor/ConsultationPage";
+import { DoctorAcceptInvitePage } from "./pages/doctor/DoctorAcceptInvitePage";
 import { DoctorDashboardPage } from "./pages/doctor/DoctorDashboardPage";
 import {
   DoctorHelpPage,
@@ -31,146 +37,250 @@ import { SessionCompletedPage } from "./pages/doctor/SessionCompletedPage";
 import { ShowMeCheckPage } from "./pages/doctor/ShowMeCheckPage";
 import { SummaryClosePage } from "./pages/doctor/SummaryClosePage";
 import { VisualCardsPage } from "./pages/doctor/VisualCardsPage";
-import {
-  CareSummaryPage,
-  VisitCompletePage,
-} from "./pages/patient/PatientAfterVisitPages";
-import {
-  DoctorPatientChatPage,
-  PrivateMomentRequestPage,
-  ShowMeCheckPage as PatientShowMeCheckPage,
-} from "./pages/patient/PatientConsultationPages";
-import {
-  HealthCardPage,
-  PatientDashboardPage,
-  PatientSettingsPage,
-} from "./pages/patient/PatientDashboardAndCardPages";
-import {
-  SharePermissionsPage,
-  VisitPassPage,
-} from "./pages/patient/PatientSharingPages";
-import {
-  AccessibilityPreferencesPage,
-  LanguageSelectionPage,
-  PatientAuthPage,
-  WelcomePage,
-} from "./pages/patient/PatientWelcomeAndOnboardingPages";
 
-function DoctorWorkflowShell() {
+function DoctorDashboardRoute() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const {
     appointments,
     loadingAppointments,
-    searchQuery,
-    setSearchQuery,
     alert,
     acknowledgingAlert,
     acknowledgeAlert,
     resetDemoAlert,
-    simulateNoAppointments,
   } = useDoctorWorkflow();
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
-  const handleFocusSearch = () => {
-    searchInputRef.current?.focus();
-    searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  };
-
-  const dashboardElement = (
-    <DoctorDashboardPage
-      appointments={simulateNoAppointments ? [] : appointments}
-      loading={loadingAppointments}
-      searchQuery={searchQuery}
-      onClearSearch={() => setSearchQuery("")}
-      onFocusSearch={handleFocusSearch}
-      alert={alert}
-      acknowledgingAlert={acknowledgingAlert}
-      onAcknowledgeAlert={acknowledgeAlert}
-      onResetDemoAlert={resetDemoAlert}
-    />
-  );
 
   return (
-    <Routes>
-      <Route path="sign-in" element={<DoctorSignInPage />} />
-      <Route
-        path="*"
-        element={
-          <DoctorLayout
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchInputRef={searchInputRef}
-            alert={alert}
-            onAcknowledgeAlert={acknowledgeAlert}
-          >
-            <Routes>
-              <Route index element={dashboardElement} />
-              <Route path="scan-code" element={<ScanCodePage />} />
-              <Route path="approved-summary" element={<ApprovedSummaryPage />} />
-              <Route path="private-moment" element={<PrivateMomentPage />} />
-              <Route path="safety-check" element={<SafetyCheckPage />} />
-              <Route path="consultation/:id" element={<ConsultationPage />} />
-              <Route path="workspace" element={<ConsultationWorkspacePage />} />
-              <Route path="visual-cards" element={<VisualCardsPage />} />
-              <Route path="exam-consent" element={<ExamConsentPage />} />
-              <Route path="show-me" element={<ShowMeCheckPage />} />
-              <Route path="care-plan" element={<CarePlanPage />} />
-              <Route path="summary-close" element={<SummaryClosePage />} />
-              <Route path="session-completed" element={<SessionCompletedPage />} />
-              <Route path="settings" element={<DoctorSettingsPage />} />
-              <Route path="help" element={<DoctorHelpPage />} />
-              <Route path="appointments" element={<AppointmentPage />} />
-              <Route path="patients" element={<PatientsPage />} />
-              <Route path="*" element={dashboardElement} />
-            </Routes>
-          </DoctorLayout>
-        }
+    <DoctorLayout
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchInputRef={searchInputRef}
+      alert={alert}
+      onAcknowledgeAlert={acknowledgeAlert}
+    >
+      <DoctorDashboardPage
+        appointments={appointments}
+        loading={loadingAppointments}
+        searchQuery={searchQuery}
+        onClearSearch={() => setSearchQuery("")}
+        onFocusSearch={() => searchInputRef.current?.focus()}
+        alert={alert}
+        acknowledgingAlert={acknowledgingAlert}
+        onAcknowledgeAlert={acknowledgeAlert}
+        onResetDemoAlert={resetDemoAlert}
       />
-    </Routes>
+    </DoctorLayout>
   );
 }
 
-function DoctorApp() {
+function DoctorRoutes() {
   return (
     <DoctorWorkflowProvider>
-      <DoctorWorkflowShell />
+      <Routes>
+        <Route path="/" element={<Navigate to="/doctor" replace />} />
+        <Route path="/doctor/sign-in" element={<DoctorSignInPage />} />
+        <Route path="/doctor/accept-invite" element={<DoctorAcceptInvitePage />} />
+        <Route
+          path="/doctor"
+          element={
+            <RequireDoctorAuth>
+              <DoctorDashboardRoute />
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/scan-code"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <ScanCodePage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/approved-summary"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <ApprovedSummaryPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/private-moment"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <PrivateMomentPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/safety-check"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <SafetyCheckPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/consultation"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <ConsultationWorkspacePage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/visual-cards"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <VisualCardsPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/exam-consent"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <ExamConsentPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/show-me"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <ShowMeCheckPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/show-me-check"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <ShowMeCheckPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/care-plan"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <CarePlanPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/summary-close"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <SummaryClosePage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/session-completed"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <SessionCompletedPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/settings"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <DoctorSettingsPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/help"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <DoctorHelpPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/appointments"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <AppointmentPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/patients"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <PatientsPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+        <Route
+          path="/doctor/consultation/:id"
+          element={
+            <RequireDoctorAuth>
+              <DoctorLayout>
+                <ConsultationPage />
+              </DoctorLayout>
+            </RequireDoctorAuth>
+          }
+        />
+
+        <Route path="/admin/sign-in" element={<ClinicAdminSignInPage />} />
+        <Route
+          path="/admin"
+          element={
+            <RequireAdminAuth>
+              <ClinicAdminPortalPage />
+            </RequireAdminAuth>
+          }
+        />
+        <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
+        <Route path="*" element={<Navigate to="/doctor" replace />} />
+      </Routes>
     </DoctorWorkflowProvider>
   );
 }
 
-function PatientApp() {
+export default function App() {
   return (
-    <PatientWorkflowProvider>
-      <Routes>
-        <Route index element={<WelcomePage />} />
-        <Route path="welcome" element={<WelcomePage />} />
-        <Route path="language" element={<LanguageSelectionPage />} />
-        <Route path="accessibility" element={<AccessibilityPreferencesPage />} />
-        <Route path="auth" element={<PatientAuthPage />} />
-        <Route path="dashboard" element={<PatientDashboardPage />} />
-        <Route path="health-card" element={<HealthCardPage />} />
-        <Route path="share" element={<SharePermissionsPage />} />
-        <Route path="visit-pass" element={<VisitPassPage />} />
-        <Route path="private-moment" element={<PrivateMomentRequestPage />} />
-        <Route path="consultation" element={<DoctorPatientChatPage />} />
-        <Route path="show-me" element={<PatientShowMeCheckPage />} />
-        <Route path="care-summary" element={<CareSummaryPage />} />
-        <Route path="visit-complete" element={<VisitCompletePage />} />
-        <Route path="settings" element={<PatientSettingsPage />} />
-        <Route path="notes-disguise" element={<DisguisedNotesPage />} />
-        <Route path="*" element={<WelcomePage />} />
-      </Routes>
-    </PatientWorkflowProvider>
+    <AuthProvider>
+      <BrowserRouter>
+        <DoctorRoutes />
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
-
-function App() {
-  return (
-    <Routes>
-      <Route path="/patient/*" element={<PatientApp />} />
-      <Route path="/doctor/*" element={<DoctorApp />} />
-      <Route path="*" element={<DoctorApp />} />
-    </Routes>
-  );
-}
-
-export default App;

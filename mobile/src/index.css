@@ -1,0 +1,72 @@
+@import "@fontsource/noto-sans-sinhala/400.css";
+@import "@fontsource/noto-sans-sinhala/700.css";
+@import "@fontsource/noto-sans-tamil/400.css";
+@import "@fontsource/noto-sans-tamil/700.css";
+@import url("https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700&family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "DM Sans", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
+  color: #103b34;
+  background: #fcfdf9;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang="si"] body {
+  font-family: "Noto Sans Sinhala", "Abhaya Libre", "DM Sans", sans-serif;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+html[lang="ta"] body {
+  font-family: "Noto Sans Tamil", "DM Sans", sans-serif;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

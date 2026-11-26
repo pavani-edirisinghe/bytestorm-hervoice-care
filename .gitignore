@@ -1,3 +1,15 @@
 node_modules/
 dist/
 *.tsbuildinfo
+.env
+backend/.env
+frontend/.env
+mobile/.env
+!**/*.env.example
+backend/coverage/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/.idea/
+*.log

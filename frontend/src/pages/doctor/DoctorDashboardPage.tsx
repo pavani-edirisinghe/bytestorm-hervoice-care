@@ -1,8 +1,10 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { AppointmentsCard } from "../../components/doctor/AppointmentsCard";
 import { PrivateMomentCard } from "../../components/doctor/PrivateMomentCard";
-import type { Appointment, PrivateMomentAlert } from "../../types";
+import { useDoctorWorkflow } from "../../context/DoctorWorkflowContext";
+import type { Appointment, PrivateMomentAlert } from "@hervoice/shared";
 
 interface DoctorDashboardPageProps {
   appointments: Appointment[];
@@ -31,6 +33,8 @@ export function DoctorDashboardPage({
   onResetDemoAlert,
 }: DoctorDashboardPageProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const { setSelectedAppointmentId } = useDoctorWorkflow();
 
   const visibleAppointments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -43,6 +47,11 @@ export function DoctorDashboardPage({
   }, [appointments, searchQuery]);
 
   const handleSelectAppointment = (appointment: Appointment) => {
+    if (appointment.appointmentId) {
+      setSelectedAppointmentId(appointment.appointmentId);
+      navigate("/doctor/approved-summary");
+      return;
+    }
     if (appointment.visitCode) {
       navigate("/doctor/approved-summary");
       return;
@@ -50,18 +59,14 @@ export function DoctorDashboardPage({
     navigate(`/doctor/consultation/${appointment.id}`);
   };
 
-  const countLabel = `${visibleAppointments.length} appointment${
-    visibleAppointments.length === 1 ? "" : "s"
-  } today`;
-
   return (
     <>
       <div className="mb-[24px]">
-        <h1 className="text-[28px] sm:text-[32px] font-bold leading-[42px] tracking-[-1.6px] text-hv-ink">
-          Good morning, Dr. Silva
+        <h1 className="text-[28px] sm:text-[32px] font-bold leading-[42px] tracking-[-1.2px] text-hv-ink">
+          {t("doctor.dashboard.greeting")}
         </h1>
         <p className="mt-[6px] text-[16px] sm:text-[18px] font-normal leading-[27px] text-hv-muted">
-          Monday · 23 November · {countLabel}
+          {t("doctor.dashboard.subtitle", { count: visibleAppointments.length })}
         </p>
       </div>
 
@@ -85,22 +90,22 @@ export function DoctorDashboardPage({
           <button
             type="button"
             onClick={() => navigate("/doctor/scan-code")}
-            className="w-full h-[64px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold leading-none flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hv-sidebar-active"
+            className="w-full min-h-[64px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold leading-snug flex items-center justify-center text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hv-sidebar-active"
           >
-            Scan or enter visit code
+            {t("doctor.dashboard.scanBtn")}
           </button>
 
           <button
             type="button"
             onClick={onFocusSearch}
-            className="w-full h-[64px] bg-white hover:bg-hv-mint-card/40 border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[16px] font-bold leading-none flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hv-sidebar-active"
+            className="w-full min-h-[64px] px-4 py-2 bg-white hover:bg-hv-mint-card/40 border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[16px] font-bold leading-snug flex items-center justify-center text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hv-sidebar-active"
           >
-            Search patient
+            {t("doctor.layout.nav.searchPatient")}
           </button>
 
           <div className="min-h-[98px] bg-hv-mint-card border border-hv-border rounded-[16px] px-[15px] py-[18px]">
             <p className="text-[14px] font-normal leading-[21px] text-hv-ink">
-              Patient-controlled sharing: open only what the patient approved.
+              {t("clinicalReviewGlossary.patientControlledSharingSummary")}
             </p>
           </div>
         </div>

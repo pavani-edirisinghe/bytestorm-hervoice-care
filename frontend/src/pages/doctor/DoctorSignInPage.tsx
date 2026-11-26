@@ -1,28 +1,62 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import leafMarkUrl from "../../assets/figma/hervoice-leaf.svg";
 import eyeIconUrl from "../../assets/figma/icon-eye.svg";
+import { useAuth } from "../../context/AuthContext";
+import { useDoctorWorkflow } from "../../context/DoctorWorkflowContext";
+import { uiLangToPatientLang, type UiLanguageCode } from "@hervoice/shared";
+import { ApiError } from "../../services/doctorAdminApi";
 
 /**
  * D0 · Doctor Sign In & D0-E · Sign In Error
- * Simulated sign-in screen for local UI demo (no real authentication backend).
+ * Connected to real NestJS clinic-verified doctor authentication (HttpOnly cookie session).
  */
 export function DoctorSignInPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("doctor@hervoice.lk");
-  const [password, setPassword] = useState("hervoice-demo");
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { t, i18n } = useTranslation();
+  const { loginDoctor, sessionExpiredMessage, clearSessionExpiredMessage } =
+    useAuth();
+  const { setLanguageSetting } = useDoctorWorkflow();
+
+  const [email, setEmail] = useState(
+    searchParams.get("email")?.trim() || "doctor@hervoice.lk",
+  );
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
 
-  const handleSubmit = (event: FormEvent) => {
+  const redirectTarget =
+    (location.state as { from?: string } | null)?.from || "/doctor";
+
+  const activeLang = (i18n.language as UiLanguageCode) || "en";
+
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!email.trim() || !password.trim() || password === "wrong") {
-      setErrorMessage("Email or password is not correct");
+    clearSessionExpiredMessage();
+    if (!email.trim() || !password.trim()) {
+      setErrorMessage(t("doctor.signIn.missingCredentialsError"));
       return;
     }
+
+    setSubmitting(true);
     setErrorMessage("");
-    navigate("/doctor");
+    try {
+      await loginDoctor(email.trim(), password);
+      navigate(redirectTarget, { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage(t("doctor.signIn.serverUnreachableError"));
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -30,6 +64,27 @@ export function DoctorSignInPage() {
       <div className="relative w-full max-w-[486px] bg-white border border-hv-border rounded-[24px] px-6 sm:px-[71px] pt-[39px] pb-[42px] overflow-hidden">
         {/* Top warm gold accent bar */}
         <div className="absolute top-0 left-[47px] right-[47px] h-[4px] rounded-b-[2px] bg-hv-gold" />
+
+        {/* Language switcher for clinic staff */}
+        <div
+          className="mb-4 flex items-center justify-center gap-1.5"
+          aria-label={t("doctor.signIn.languageLabel")}
+        >
+          {(["en", "si", "ta"] as const).map((code) => (
+            <button
+              key={code}
+              type="button"
+              onClick={() => setLanguageSetting(uiLangToPatientLang(code))}
+              className={`rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors ${
+                activeLang === code
+                  ? "border-hv-sidebar bg-hv-mint-card text-hv-sidebar"
+                  : "border-hv-border-soft bg-white text-hv-muted hover:text-hv-ink"
+              }`}
+            >
+              {t(`common.languageNativeLabels.${code}`)}
+            </button>
+          ))}
+        </div>
 
         {/* Brand lockup */}
         <div className="flex items-center justify-center gap-[10px]">
@@ -41,26 +96,26 @@ export function DoctorSignInPage() {
             className="block shrink-0"
           />
           <span className="text-[20px] font-bold leading-[28px] text-hv-ink">
-            HerVoice Care
+            {t("common.appName")}
           </span>
         </div>
 
-        <div className="mt-[30px] sm:-mx-[24px]">
+        <div className="mt-[26px] sm:-mx-[24px]">
           <h1 className="text-[25px] font-bold leading-[32px] text-hv-ink">
-            Doctor sign in
+            {t("doctor.signIn.title")}
           </h1>
           <p className="mt-2 text-[14px] leading-[21px] text-hv-body">
-            Kandy Teaching Clinic
+            {t("doctor.signIn.clinicName")}
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-[34px] space-y-5">
+        <form onSubmit={handleSubmit} className="mt-[28px] space-y-5">
           <div>
             <label
               htmlFor="doctor-email"
               className="block text-[14px] font-bold leading-[20px] text-hv-ink mb-1.5"
             >
-              Email
+              {t("doctor.signIn.emailLabel")}
             </label>
             <input
               id="doctor-email"
@@ -79,7 +134,7 @@ export function DoctorSignInPage() {
               htmlFor="doctor-password"
               className="block text-[14px] font-bold leading-[20px] text-hv-ink mb-1.5"
             >
-              Password
+              {t("doctor.signIn.passwordLabel")}
             </label>
             <div className="relative">
               <input
@@ -95,7 +150,11 @@ export function DoctorSignInPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={
+                  showPassword
+                    ? t("doctor.signIn.hidePassAria")
+                    : t("doctor.signIn.showPassAria")
+                }
                 className="absolute right-0 top-0 size-[48px] flex items-center justify-center rounded-r-[12px] hover:bg-hv-page"
               >
                 <img src={eyeIconUrl} alt="" width={24} height={24} />
@@ -109,36 +168,51 @@ export function DoctorSignInPage() {
               onClick={() => setForgotSent(true)}
               className="text-[14px] leading-[21px] text-hv-sidebar hover:underline"
             >
-              Forgot password?
+              {t("doctor.signIn.forgotPasswordBtn")}
             </button>
           </div>
 
           {forgotSent && (
             <p className="text-[13px] text-hv-sidebar-active bg-hv-mint-card border border-hv-border rounded-[10px] px-3 py-2">
-              Demo preview only — use any non-empty email and password to sign in.
+              {t("doctor.signIn.forgotNotice")}
             </p>
           )}
 
-          {errorMessage && (
+          {(sessionExpiredMessage || errorMessage) && (
             <p className="text-[14px] leading-[21px] text-hv-error-text" role="alert">
-              {errorMessage}
+              {errorMessage || t("common.sessionExpired")}
             </p>
           )}
 
           <button
             type="submit"
-            className="w-full h-[52px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
+            disabled={submitting}
+            className="w-full min-h-[52px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] disabled:opacity-60 text-white rounded-[14px] text-[16px] font-bold transition-colors"
           >
-            Sign in
+            {submitting
+              ? t("doctor.signIn.submittingBtn")
+              : t("doctor.signIn.signInBtn")}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setErrorMessage("Email or password is not correct")}
-            className="w-full h-[40px] text-[14px] text-hv-sidebar hover:underline text-center"
-          >
-            Show error example
-          </button>
+          <p className="text-[12px] text-hv-muted text-center">
+            {t("doctor.signIn.seededAccountPrefix")}{" "}
+            <span className="font-semibold">doctor@hervoice.lk</span>
+          </p>
+
+          <div className="pt-2 border-t border-hv-border-soft flex flex-col gap-2 text-center">
+            <Link
+              to="/doctor/accept-invite"
+              className="text-[13px] font-semibold text-hv-sidebar hover:underline"
+            >
+              {t("doctor.signIn.activateInviteLink")}
+            </Link>
+            <Link
+              to="/admin/sign-in"
+              className="text-[13px] font-semibold text-hv-muted hover:text-hv-sidebar hover:underline"
+            >
+              {t("doctor.signIn.clinicAdminPortalLink")}
+            </Link>
+          </div>
         </form>
       </div>
     </div>

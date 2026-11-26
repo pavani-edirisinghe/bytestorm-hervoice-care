@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import leafMarkUrl from "../../assets/figma/hervoice-leaf.svg";
 import bellIconUrl from "../../assets/figma/icon-bell.svg";
@@ -7,8 +8,10 @@ import lockIconUrl from "../../assets/figma/icon-lock.svg";
 import navDashboardUrl from "../../assets/figma/nav-dashboard.svg";
 import navSummaryUrl from "../../assets/figma/nav-approved-summary.svg";
 import navConsultationUrl from "../../assets/figma/nav-consultation.svg";
+import { useAuth } from "../../context/AuthContext";
 import { useDoctorWorkflow } from "../../context/DoctorWorkflowContext";
-import type { PrivateMomentAlert } from "../../types";
+import { MOBILE_WEB_URL } from "../../services/doctorAdminApi";
+import type { PrivateMomentAlert } from "@hervoice/shared";
 
 interface DoctorLayoutProps {
   children: ReactNode;
@@ -18,27 +21,6 @@ interface DoctorLayoutProps {
   alert?: PrivateMomentAlert | null;
   onAcknowledgeAlert?: () => void;
 }
-
-const navItems = [
-  {
-    to: "/doctor",
-    label: "Dashboard",
-    icon: navDashboardUrl,
-    end: true,
-  },
-  {
-    to: "/doctor/approved-summary",
-    label: "Approved summary",
-    icon: navSummaryUrl,
-    end: false,
-  },
-  {
-    to: "/doctor/consultation/HV-042",
-    label: "Consultation",
-    icon: navConsultationUrl,
-    end: false,
-  },
-];
 
 /**
  * Shared clinician desktop shell matching the Figma Doctor Web frame:
@@ -54,6 +36,8 @@ export function DoctorLayout({
   onAcknowledgeAlert,
 }: DoctorLayoutProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const { doctorProfile, logout } = useAuth();
   const {
     isLocked,
     setIsLocked,
@@ -61,6 +45,38 @@ export function DoctorLayout({
     setNetworkError,
     notificationsEnabled,
   } = useDoctorWorkflow();
+
+  const navItems = [
+    {
+      to: "/doctor",
+      label: t("doctor.layout.nav.dashboard"),
+      icon: navDashboardUrl,
+      end: true,
+    },
+    {
+      to: "/doctor/approved-summary",
+      label: t("doctor.layout.nav.approvedSummary"),
+      icon: navSummaryUrl,
+      end: false,
+    },
+    {
+      to: "/doctor/consultation/HV-042",
+      label: t("doctor.layout.nav.consultation"),
+      icon: navConsultationUrl,
+      end: false,
+    },
+  ];
+
+  const doctorName = doctorProfile?.fullName ?? "Dr. Maya Silva";
+  const clinicName = doctorProfile?.clinics?.[0]?.name ?? t("doctor.signIn.clinicName");
+  const doctorInitials =
+    doctorName
+      .replace(/^Dr\.?\s+/i, "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "MS";
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -89,7 +105,7 @@ export function DoctorLayout({
   const handleUnlock = (event: FormEvent) => {
     event.preventDefault();
     if (!unlockPassword.trim()) {
-      setUnlockError("Enter any password to unlock this demo session.");
+      setUnlockError(t("doctor.signIn.missingCredentialsError"));
       return;
     }
     setUnlockError("");
@@ -104,7 +120,7 @@ export function DoctorLayout({
         className={`fixed inset-y-0 left-0 z-30 w-[252px] bg-hv-sidebar text-white flex flex-col transition-transform duration-200 lg:translate-x-0 ${
           mobileNavOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
-        aria-label="Clinician navigation"
+        aria-label={t("doctor.layout.sidebarCaption")}
       >
         <div className="flex items-center justify-between px-[25px] pt-[32px] pb-[40px]">
           <Link
@@ -122,20 +138,23 @@ export function DoctorLayout({
               />
             </span>
             <span className="text-[22px] font-bold leading-none tracking-[-0.01em] text-white whitespace-nowrap">
-              HerVoice Care
+              {t("common.appName")}
             </span>
           </Link>
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
             className="lg:hidden p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10"
-            aria-label="Close navigation menu"
+            aria-label={t("common.close")}
           >
             <X size={20} />
           </button>
         </div>
 
-        <nav className="flex flex-col gap-[12px] px-[14px]" aria-label="Doctor navigation">
+        <nav
+          className="flex flex-col gap-[12px] px-[14px]"
+          aria-label={t("doctor.layout.sidebarCaption")}
+        >
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -143,7 +162,7 @@ export function DoctorLayout({
               end={item.end}
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-[13px] h-[52px] px-[12px] rounded-[12px] text-[16px] font-bold leading-none transition-colors ${
+                `flex items-center gap-[13px] min-h-[52px] px-[12px] py-2 rounded-[12px] text-[15px] font-bold leading-snug transition-colors ${
                   isActive
                     ? "bg-hv-sidebar-active text-white"
                     : "text-white/95 hover:bg-white/10"
@@ -164,7 +183,7 @@ export function DoctorLayout({
           type="button"
           className="fixed inset-0 z-20 bg-hv-ink/30 lg:hidden"
           onClick={() => setMobileNavOpen(false)}
-          aria-label="Close menu backdrop"
+          aria-label={t("common.close")}
         />
       )}
 
@@ -172,24 +191,24 @@ export function DoctorLayout({
       <div className="flex-1 min-w-0 lg:ml-[252px] flex flex-col min-h-screen">
         {/* Clinic top bar — 78px tall with inset 1px divider */}
         <header className="w-full bg-hv-page">
-          <div className="max-w-[1028px] h-[78px] px-4 sm:px-[32px] flex items-center gap-3 sm:gap-[18px]">
+          <div className="max-w-[1028px] min-h-[78px] px-4 sm:px-[32px] flex items-center gap-3 sm:gap-[18px]">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               className="lg:hidden inline-flex items-center justify-center size-10 rounded-[12px] bg-white border border-hv-border text-hv-ink hover:bg-hv-mint-card"
-              aria-label="Open navigation menu"
+              aria-label={t("doctor.layout.mobileMenuAria")}
             >
               <Menu size={20} />
             </button>
 
             <p className="text-[18px] sm:text-[20px] font-bold leading-[28px] text-hv-ink truncate mr-auto">
-              Kandy Teaching Clinic
+              {clinicName}
             </p>
 
             {/* Search patient input */}
             <div className="hidden md:block w-[280px] xl:w-[410px] shrink-0">
               <label htmlFor="clinic-search-patient" className="sr-only">
-                Search patient
+                {t("doctor.dashboard.searchAria")}
               </label>
               <input
                 id="clinic-search-patient"
@@ -203,7 +222,7 @@ export function DoctorLayout({
                     navigate("/doctor");
                   }
                 }}
-                placeholder="Search patient"
+                placeholder={t("doctor.dashboard.searchPlaceholder")}
                 className="w-full h-[46px] px-[15px] bg-white border border-hv-border rounded-[12px] text-[14px] leading-[21px] text-hv-ink placeholder:text-hv-muted focus:outline-none focus:border-hv-sidebar-active focus:ring-2 focus:ring-hv-mint-chip transition"
               />
             </div>
@@ -214,11 +233,7 @@ export function DoctorLayout({
                 type="button"
                 onClick={() => setNotifOpen((open) => !open)}
                 className="relative flex items-center justify-center w-[48px] h-[46px] bg-white border border-hv-border rounded-[12px] hover:bg-hv-mint-card/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hv-sidebar-active"
-                aria-label={
-                  unreadCount > 0
-                    ? `Notifications, ${unreadCount} unread`
-                    : "Notifications, no unread alerts"
-                }
+                aria-label={t("doctor.layout.notificationsAria")}
               >
                 <img
                   src={bellIconUrl}
@@ -236,14 +251,20 @@ export function DoctorLayout({
 
               {notifOpen && (
                 <div className="absolute right-0 mt-2 w-[310px] bg-white border border-hv-border rounded-[16px] shadow-lg p-4 z-40">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[14px] font-bold text-hv-ink">Notifications</span>
-                    <span className="text-[12px] text-hv-muted">Mock alerts</span>
+                  <div className="flex items-center justify-between mb-2 gap-2">
+                    <span className="text-[14px] font-bold text-hv-ink">
+                      {t("doctor.layout.notificationsTitle")}
+                    </span>
+                    <span className="text-[12px] text-hv-muted">
+                      {unreadCount > 0
+                        ? t("doctor.layout.notificationsPending")
+                        : t("doctor.layout.notificationsClear")}
+                    </span>
                   </div>
                   {unreadCount > 0 && alert ? (
                     <div className="rounded-[12px] bg-hv-alert-bg border border-hv-alert-border p-3">
                       <p className="text-[13px] font-bold text-hv-alert-text">
-                        Private Moment requested
+                        {t("doctor.privateMomentCard.requestedTitle")}
                       </p>
                       <p className="text-[13px] text-hv-ink mt-1">{alert.message}</p>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -256,7 +277,7 @@ export function DoctorLayout({
                             }}
                             className="px-3 py-1.5 rounded-[10px] bg-hv-sidebar text-white text-[12px] font-bold hover:bg-hv-sidebar-active transition-colors"
                           >
-                            Acknowledge
+                            {t("doctor.privateMomentCard.acknowledgeBtn")}
                           </button>
                         )}
                         <Link
@@ -264,13 +285,13 @@ export function DoctorLayout({
                           onClick={() => setNotifOpen(false)}
                           className="px-3 py-1.5 rounded-[10px] bg-white border border-hv-border-btn text-hv-sidebar-active text-[12px] font-bold"
                         >
-                          Open Private Moment
+                          {t("doctor.layout.openPrivateMoment")}
                         </Link>
                       </div>
                     </div>
                   ) : (
                     <p className="text-[13px] text-hv-muted py-2">
-                      No unread alerts at Kandy Teaching Clinic.
+                      {t("doctor.layout.noAlertsBody")}
                     </p>
                   )}
                 </div>
@@ -283,30 +304,30 @@ export function DoctorLayout({
                 type="button"
                 onClick={() => setProfileOpen((open) => !open)}
                 className="flex items-center justify-center size-[48px] rounded-full bg-hv-sidebar-active text-white text-[20px] font-bold leading-[28px] hover:bg-hv-sidebar transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hv-sidebar-active"
-                aria-label="Dr. Maya Silva profile menu"
+                aria-label={t("doctor.layout.doctorMenuAria")}
               >
-                MS
+                {doctorInitials}
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-[250px] bg-white border border-hv-border rounded-[16px] shadow-lg p-3 z-40">
+                <div className="absolute right-0 mt-2 w-[260px] bg-white border border-hv-border rounded-[16px] shadow-lg p-3 z-40">
                   <div className="px-2 py-1.5 border-b border-hv-border/60 mb-1.5">
-                    <p className="text-[14px] font-bold text-hv-ink">Dr. Maya Silva</p>
-                    <p className="text-[12px] text-hv-muted">Kandy Teaching Clinic</p>
+                    <p className="text-[14px] font-bold text-hv-ink">{doctorName}</p>
+                    <p className="text-[12px] text-hv-muted">{clinicName}</p>
                   </div>
                   <Link
                     to="/doctor/settings"
                     onClick={() => setProfileOpen(false)}
                     className="block px-2 py-2 rounded-[10px] text-[13px] text-hv-ink hover:bg-hv-mint-card"
                   >
-                    Profile and Settings
+                    {t("doctor.layout.profileAndSettings")}
                   </Link>
                   <Link
                     to="/doctor/help"
                     onClick={() => setProfileOpen(false)}
                     className="block px-2 py-2 rounded-[10px] text-[13px] text-hv-ink hover:bg-hv-mint-card"
                   >
-                    Help for doctors
+                    {t("doctor.help.title")}
                   </Link>
                   <button
                     type="button"
@@ -316,35 +337,39 @@ export function DoctorLayout({
                     }}
                     className="w-full text-left px-2 py-2 rounded-[10px] text-[13px] text-hv-ink hover:bg-hv-mint-card"
                   >
-                    Lock screen
+                    {t("doctor.layout.lockScreen")}
                   </button>
                   <Link
                     to="/doctor/appointments"
                     onClick={() => setProfileOpen(false)}
                     className="block px-2 py-2 rounded-[10px] text-[13px] text-hv-ink hover:bg-hv-mint-card"
                   >
-                    All appointments
+                    {t("doctor.supportingPages.appointmentsTitle")}
                   </Link>
-                  <Link
-                    to="/patient"
+                  <a
+                    href={MOBILE_WEB_URL}
                     onClick={() => setProfileOpen(false)}
                     className="block px-2 py-2 rounded-[10px] font-bold text-[13px] text-hv-sidebar-active hover:bg-hv-mint-card"
                   >
-                    Preview Patient Mobile
-                  </Link>
-                  <Link
-                    to="/doctor/sign-in"
-                    onClick={() => setProfileOpen(false)}
-                    className="block px-2 py-2 rounded-[10px] text-[13px] text-hv-alert-text hover:bg-hv-alert-bg"
+                    {t("common.patientView")}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setProfileOpen(false);
+                      await logout();
+                      navigate("/doctor/sign-in", { replace: true });
+                    }}
+                    className="w-full text-left px-2 py-2 rounded-[10px] text-[13px] text-hv-alert-text hover:bg-hv-alert-bg"
                   >
-                    Sign out
-                  </Link>
+                    {t("doctor.layout.signOut")}
+                  </button>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Inset divider matching Figma (32px side inset inside 1028px column) */}
+          {/* Inset divider matching Figma */}
           <div className="max-w-[1028px] px-4 sm:px-[32px]">
             <div className="h-px bg-hv-border w-full" />
           </div>
@@ -353,7 +378,7 @@ export function DoctorLayout({
         {/* Mobile search bar below header on small screens */}
         <div className="md:hidden px-4 pt-3">
           <label htmlFor="clinic-search-patient-mobile" className="sr-only">
-            Search patient
+            {t("doctor.dashboard.searchAria")}
           </label>
           <input
             id="clinic-search-patient-mobile"
@@ -366,7 +391,7 @@ export function DoctorLayout({
                 navigate("/doctor");
               }
             }}
-            placeholder="Search patient"
+            placeholder={t("doctor.dashboard.searchPlaceholder")}
             className="w-full h-[44px] px-[15px] bg-white border border-hv-border rounded-[12px] text-[14px] text-hv-ink placeholder:text-hv-muted focus:outline-none focus:border-hv-sidebar-active"
           />
         </div>
@@ -377,17 +402,17 @@ export function DoctorLayout({
             <div className="min-h-[580px] flex items-center justify-center">
               <div className="w-full max-w-[560px] bg-white border border-hv-border rounded-[18px] px-6 sm:px-[47px] py-10 text-center">
                 <h1 className="text-[25px] font-bold leading-[32px] text-hv-ink">
-                  No connection
+                  {t("doctor.layout.networkBannerTitle")}
                 </h1>
                 <p className="mt-4 text-[18px] leading-[27px] text-hv-muted">
-                  Your changes are safe. Check your connection.
+                  {t("doctor.layout.networkBannerBody")}
                 </p>
                 <button
                   type="button"
                   onClick={() => setNetworkError(false)}
-                  className="mt-10 w-full h-[56px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
+                  className="mt-10 w-full min-h-[56px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
                 >
-                  Try again
+                  {t("doctor.layout.tryAgainBtn")}
                 </button>
               </div>
             </div>
@@ -413,10 +438,10 @@ export function DoctorLayout({
               id="session-locked-title"
               className="mt-5 text-[25px] font-bold leading-[32px] text-hv-ink text-center"
             >
-              Session locked for privacy
+              {t("doctor.layout.lockTitle")}
             </h2>
             <p className="mt-3 text-[18px] leading-[27px] text-hv-muted text-center">
-              Locked after 10 minutes idle.
+              {t("doctor.layout.lockSubtitle")}
             </p>
 
             <form onSubmit={handleUnlock} className="mt-8 space-y-5">
@@ -425,7 +450,7 @@ export function DoctorLayout({
                   htmlFor="unlock-password"
                   className="block text-[14px] font-bold leading-[20px] text-hv-ink mb-2"
                 >
-                  Password
+                  {t("doctor.signIn.passwordLabel")}
                 </label>
                 <input
                   id="unlock-password"
@@ -435,7 +460,7 @@ export function DoctorLayout({
                     setUnlockPassword(e.target.value);
                     setUnlockError("");
                   }}
-                  placeholder="Enter demo password"
+                  placeholder={t("doctor.sharedPreview.passwordEnterPlaceholder")}
                   className="w-full h-[48px] px-[15px] bg-white border border-hv-border-soft rounded-[12px] text-[14px] text-hv-ink focus:outline-none focus:border-hv-sidebar-active"
                 />
                 {unlockError && (
@@ -445,9 +470,9 @@ export function DoctorLayout({
 
               <button
                 type="submit"
-                className="w-full h-[56px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
+                className="w-full min-h-[56px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
               >
-                Unlock
+                {t("doctor.layout.unlockBtn")}
               </button>
             </form>
           </div>

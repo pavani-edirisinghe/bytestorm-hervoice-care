@@ -1,30 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import { useDoctorWorkflow } from "../../context/DoctorWorkflowContext";
 import { mockApi } from "../../services/mockApi";
-import type { Appointment } from "../../types";
-
-const quickReplies: { label: string; highlighted?: boolean }[] = [
-  { label: "I understand" },
-  { label: "Please slow down", highlighted: true },
-  { label: "I need a pause" },
-  { label: "Show me a picture" },
-  { label: "Write it down", highlighted: true },
-  { label: "I need an interpreter" },
-];
+import type { Appointment } from "@hervoice/shared";
 
 /**
- * D6 · Consultation & D6-S · Message Sent
- * Real-time-style written conversation demo + clinical action panel.
+ * D6 · Consultation & D6-S · Message Sent + 15 · Consultation Workspace
  */
 export function ConsultationPage() {
   const { id = "HV-042" } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const { user } = useAuth();
   const {
+    appointments,
     messages,
     sendMessage,
     privateClinicalNotes,
     setPrivateClinicalNotes,
+    realtimeState,
+    consultationClosed,
   } = useDoctorWorkflow();
 
   const [appointment, setAppointment] = useState<Appointment | undefined>();
@@ -32,7 +29,31 @@ export function ConsultationPage() {
   const [preferWritten, setPreferWritten] = useState(true);
   const threadEndRef = useRef<HTMLDivElement>(null);
 
+  const quickReplies: { key: string; label: string; highlighted?: boolean }[] = [
+    { key: "hurt", label: t("doctor.consultation.quickReplies.hurt") },
+    {
+      key: "showAgain",
+      label: t("doctor.consultation.quickReplies.showAgain"),
+      highlighted: true,
+    },
+    { key: "yes", label: t("doctor.consultation.quickReplies.yes") },
+    { key: "wait", label: t("doctor.consultation.quickReplies.wait") },
+    {
+      key: "needMoment",
+      label: t("doctor.consultation.quickReplies.needMoment"),
+      highlighted: true,
+    },
+    { key: "notUnderstand", label: t("doctor.consultation.quickReplies.notUnderstand") },
+  ];
+
   useEffect(() => {
+    if (user?.role === "DOCTOR" && appointments.length > 0) {
+      const matched =
+        appointments.find((a) => a.visitCode === id || a.id === id) ??
+        appointments[0];
+      setAppointment(matched);
+      return;
+    }
     mockApi.getAppointment(id).then((item) => {
       setAppointment(
         item ?? {
@@ -43,12 +64,12 @@ export function ConsultationPage() {
           time: "10:30",
           reason: "Visit code HV-042",
           subtitle: "Visit code HV-042",
-          communication: "Written messages · Visual prompts · Sign interpreter requested",
+          communication: t("doctor.consultation.patientPrefBody"),
           status: "Checked in",
         },
       );
     });
-  }, [id]);
+  }, [id, t, user?.role, appointments]);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -57,6 +78,7 @@ export function ConsultationPage() {
   const handleSend = (event: FormEvent) => {
     event.preventDefault();
     if (!draft.trim()) return;
+    // User-entered doctor message stays strictly untranslated
     sendMessage(draft, "doctor");
     setDraft("");
   };
@@ -67,26 +89,33 @@ export function ConsultationPage() {
     <>
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
         <div>
-          <h1 className="text-[32px] sm:text-[44px] font-bold leading-[1.12] tracking-[-1.6px] text-hv-ink">
-            Consultation · {appointment?.patient ?? "Anjali Perera"}
+          <h1 className="text-[32px] sm:text-[42px] font-bold leading-[1.15] tracking-[-1.2px] text-hv-ink">
+            {t("doctor.consultation.title")}
           </h1>
           <p className="mt-1 text-[16px] sm:text-[18px] leading-[27px] text-hv-body">
-            Written conversation · Access ends in 24:10
+            {t("doctor.consultation.writtenConversationTitle")} ·{" "}
+            {user?.role === "DOCTOR"
+              ? consultationClosed
+                ? t("doctor.consultation.sessionClosedNotice")
+                : realtimeState === "connected"
+                  ? t("doctor.consultation.connectedLive")
+                  : t("doctor.consultation.pollingFallback")
+              : t("doctor.approvedSummary.timeRemainingValue")}
           </p>
         </div>
 
         <Link
           to="/doctor/workspace"
-          className="h-[48px] px-4 rounded-[14px] inline-flex items-center justify-center text-[16px] font-bold text-hv-sidebar-active hover:bg-hv-mint-card transition-colors shrink-0"
+          className="min-h-[48px] px-4 py-2 rounded-[14px] inline-flex items-center justify-center text-[15px] font-bold text-hv-sidebar-active hover:bg-hv-mint-card transition-colors shrink-0"
         >
-          Open workspace ↗
+          {t("doctor.consultation.openWorkspaceLink")}
         </Link>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,544px)_minmax(320px,392px)] gap-[24px] items-start">
         {/* Left column — Written conversation */}
         <section
-          aria-label="Written conversation"
+          aria-label={t("doctor.consultation.writtenConversationTitle")}
           className="bg-white border border-hv-border-soft rounded-[18px] p-[23px] min-h-[620px] flex flex-col justify-between"
         >
           {/* Scrollable message thread */}
@@ -104,12 +133,21 @@ export function ConsultationPage() {
                 >
                   {msg.cardTitle && (
                     <span className="inline-block mb-1 px-2 py-0.5 rounded-full bg-white/80 text-[11px] font-bold text-hv-sidebar-active">
-                      Visual card: {msg.cardTitle}
+                      {msg.cardTitle}
                     </span>
                   )}
-                  <p className="text-[14px] leading-[21px] text-hv-ink">{msg.text}</p>
+                  <p className="text-[14px] leading-[21px] text-hv-ink break-words">
+                    {msg.text}
+                  </p>
                   <p className="mt-0.5 text-[12px] leading-[18px] text-hv-body">
                     {msg.senderLabel} · {msg.timestamp}
+                    {isDoctor && msg.deliveryStatus
+                      ? ` · ${
+                          msg.deliveryStatus === "READ"
+                            ? t("doctor.consultation.deliveryRead")
+                            : t("doctor.consultation.deliveryDelivered")
+                        }`
+                      : ""}
                   </p>
                 </div>
               );
@@ -117,43 +155,47 @@ export function ConsultationPage() {
             <div ref={threadEndRef} />
           </div>
 
-          {/* Patient quick-reply simulation chips */}
+          {/* Patient quick-reply simulation chips (hidden when live Doctor authenticated) */}
           <div className="mt-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {quickReplies.map((chip) => (
-                <button
-                  key={chip.label}
-                  type="button"
-                  onClick={() => sendMessage(chip.label, "patient", true)}
-                  title="Simulate patient quick reply"
-                  className={`h-[48px] px-4 rounded-[18px] border text-[14px] text-center transition-colors ${
-                    chip.highlighted
-                      ? "bg-hv-status-checked-bg border-hv-gold-border text-[#6e4a06] hover:bg-[#ffefc2]"
-                      : "bg-white border-hv-border-soft text-[#065f46] hover:bg-hv-mint-card/50"
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
+            {user?.role !== "DOCTOR" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {quickReplies.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={() => sendMessage(chip.label, "patient", true)}
+                    title={t("doctor.consultation.quickRepliesLabel")}
+                    className={`min-h-[48px] px-4 py-2 rounded-[18px] border text-[13px] leading-snug text-center transition-colors ${
+                      chip.highlighted
+                        ? "bg-hv-status-checked-bg border-hv-gold-border text-[#6e4a06] hover:bg-[#ffefc2]"
+                        : "bg-white border-hv-border-soft text-[#065f46] hover:bg-hv-mint-card/50"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <form onSubmit={handleSend} className="mt-4 flex items-center gap-3">
               <label htmlFor="consultation-message-box" className="sr-only">
-                Type a message to {patientFirstName}
+                {`${t("doctor.consultation.composerPlaceholder")} (${patientFirstName})`}
               </label>
               <input
                 id="consultation-message-box"
                 type="text"
                 value={draft}
+                disabled={consultationClosed}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={`Type a message to ${patientFirstName}`}
-                className="flex-1 h-[48px] px-[15px] bg-white border border-hv-border-soft rounded-[12px] text-[14px] text-hv-ink placeholder:text-hv-body focus:outline-none focus:border-hv-sidebar-active focus:ring-2 focus:ring-hv-mint-chip"
+                placeholder={t("doctor.consultation.composerPlaceholder")}
+                className="flex-1 h-[48px] px-[15px] bg-white border border-hv-border-soft rounded-[12px] text-[14px] text-hv-ink placeholder:text-hv-body focus:outline-none focus:border-hv-sidebar-active focus:ring-2 focus:ring-hv-mint-chip disabled:opacity-60"
               />
               <button
                 type="submit"
-                className="w-[104px] h-[52px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors shrink-0"
+                disabled={consultationClosed}
+                className="min-w-[104px] min-h-[52px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors shrink-0 disabled:opacity-60"
               >
-                Send
+                {t("doctor.consultation.sendBtn")}
               </button>
             </form>
           </div>
@@ -163,18 +205,20 @@ export function ConsultationPage() {
         <aside className="bg-white border border-hv-border-soft rounded-[18px] p-[23px] min-h-[600px] flex flex-col justify-between">
           <div>
             <h2 className="text-[20px] font-bold leading-[28px] text-hv-ink">
-              Patient preference
+              {t("doctor.consultation.patientPrefHeading")}
             </h2>
             <button
               type="button"
               onClick={() => setPreferWritten((prev) => !prev)}
-              className={`mt-3 h-[48px] w-[160px] rounded-[18px] border text-[14px] transition-colors ${
+              className={`mt-3 min-h-[48px] min-w-[160px] px-4 py-2 rounded-[18px] border text-[13px] transition-colors ${
                 preferWritten
-                  ? "bg-hv-mint-chip border-hv-sidebar-active text-[#065f46]"
+                  ? "bg-hv-mint-chip border-hv-sidebar-active text-[#065f46] font-semibold"
                   : "bg-white border-hv-border-soft text-hv-body"
               }`}
             >
-              {preferWritten ? "Prefers written" : "Visual + written"}
+              {preferWritten
+                ? t("doctor.approvedSummary.badgeWritten")
+                : t("doctor.approvedSummary.commNeedsText")}
             </button>
 
             <div className="mt-6">
@@ -182,16 +226,19 @@ export function ConsultationPage() {
                 htmlFor="private-clinical-notes"
                 className="block text-[14px] font-bold leading-[20px] text-hv-ink mb-2"
               >
-                Private clinical notes
+                {t("doctor.consultation.notesTitle")}
               </label>
               <textarea
                 id="private-clinical-notes"
                 value={privateClinicalNotes}
                 onChange={(e) => setPrivateClinicalNotes(e.target.value)}
-                placeholder="Never shown to the patient."
+                placeholder={t("doctor.consultation.notesPlaceholder")}
                 rows={4}
                 className="w-full p-3.5 bg-white border border-hv-border-soft rounded-[12px] text-[14px] text-hv-ink placeholder:text-hv-body focus:outline-none focus:border-hv-sidebar-active"
               />
+              <p className="mt-1 text-[12px] text-hv-muted">
+                {t("doctor.consultation.notesSub")}
+              </p>
             </div>
           </div>
 
@@ -199,30 +246,30 @@ export function ConsultationPage() {
             <button
               type="button"
               onClick={() => navigate("/doctor/visual-cards")}
-              className="w-full h-[52px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
+              className="w-full min-h-[52px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[15px] font-bold transition-colors leading-snug"
             >
-              Open visual cards
+              {t("doctor.consultation.toolVisualCards")}
             </button>
             <button
               type="button"
               onClick={() => navigate("/doctor/exam-consent")}
-              className="w-full h-[52px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
+              className="w-full min-h-[52px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[15px] font-bold transition-colors leading-snug"
             >
-              Start examination
+              {t("doctor.consultation.toolStartExam")}
             </button>
             <button
               type="button"
               onClick={() => navigate("/doctor/show-me")}
-              className="w-full h-[52px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
+              className="w-full min-h-[52px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[15px] font-bold transition-colors leading-snug"
             >
-              Check understanding
+              {t("doctor.consultation.toolCheckUnderstanding")}
             </button>
             <button
               type="button"
               onClick={() => navigate("/doctor/care-plan")}
-              className="w-full h-[52px] bg-white hover:bg-hv-mint-card/40 border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[16px] font-bold transition-colors"
+              className="w-full min-h-[52px] px-4 py-2 bg-white hover:bg-hv-mint-card/40 border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[15px] font-bold transition-colors leading-snug"
             >
-              Finish
+              {t("doctor.consultation.toolFinish")}
             </button>
           </div>
         </aside>
@@ -233,47 +280,51 @@ export function ConsultationPage() {
 
 /**
  * 15 · Consultation Workspace and Understanding Check
- * Overview workspace pairing written conversation with the dark-emerald Show-Me Check launch card.
  */
 export function ConsultationWorkspacePage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { alert, messages } = useDoctorWorkflow();
   const latestDoctorMsg =
     [...messages].reverse().find((m) => m.sender === "doctor")?.text ??
-    "Your next clinic visit is 23 November at 10:30 AM.";
+    t("doctor.sharedPreview.accessibilityPreviewSample");
   const latestPatientMsg =
     [...messages].reverse().find((m) => m.sender === "patient")?.text ??
-    "Please show me the date and time in writing.";
+    t("doctor.consultation.quickReplies.showAgain");
 
   return (
     <div className="max-w-[940px]">
       <p className="text-[12px] font-bold tracking-[0.96px] text-hv-sidebar-active uppercase">
-        CONSULTATION &nbsp;/&nbsp; HV–042
+        {t("doctor.layout.nav.consultation")} &nbsp;/&nbsp; HV–042
       </p>
-      <h1 className="mt-2 font-serifDisplay text-[36px] sm:text-[44px] leading-tight text-hv-ink">
-        Consultation workspace
+      <h1 className="mt-2 font-serifDisplay text-[36px] sm:text-[42px] leading-tight text-hv-ink">
+        {t("doctor.consultation.workspaceTitle")}
       </h1>
       <p className="mt-2 text-[18px] text-hv-body">
-        Anjali Perera &nbsp;·&nbsp; Communicate in writing and check the plan together.
+        {t("doctor.consultation.workspaceSubtitle")}
       </p>
 
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[480px_1fr] gap-6 items-start">
         <div className="bg-white border border-hv-border-btn rounded-[16px] p-5 min-h-[434px] flex flex-col justify-between gap-4">
           <div className="space-y-4">
             <p className="text-[12px] font-bold tracking-[0.96px] text-hv-sidebar-active uppercase">
-              WRITTEN CONVERSATION
+              {t("doctor.consultation.writtenConversationTitle")}
             </p>
             <div className="bg-hv-page rounded-[16px] p-4 max-w-[382px]">
               <p className="text-[12px] font-bold tracking-[0.96px] text-hv-sidebar-active">
-                DR. SILVA &nbsp;·&nbsp; 10:32
+                {t("doctor.sharedPreview.defaultDoctorName")} · 10:32
               </p>
-              <p className="mt-2 text-[18px] text-hv-ink">{latestDoctorMsg}</p>
+              <p className="mt-2 text-[17px] text-hv-ink break-words">
+                {latestDoctorMsg}
+              </p>
             </div>
             <div className="bg-[#d7eee2] rounded-[16px] p-4 max-w-[344px] ml-auto">
               <p className="text-[12px] font-bold tracking-[0.96px] text-hv-sidebar-active">
-                ANJALI &nbsp;·&nbsp; 10:33
+                Anjali · 10:33
               </p>
-              <p className="mt-2 text-[18px] text-hv-ink">{latestPatientMsg}</p>
+              <p className="mt-2 text-[17px] text-hv-ink break-words">
+                {latestPatientMsg}
+              </p>
             </div>
           </div>
 
@@ -283,10 +334,12 @@ export function ConsultationWorkspacePage() {
             className="w-full bg-hv-gold-leaf rounded-[16px] p-4 text-left hover:brightness-95 transition"
           >
             <p className="text-[18px] font-bold text-hv-ink">
-              {alert.acknowledged ? "Private Moment acknowledged" : "Private Moment requested"}
+              {alert.acknowledged
+                ? t("doctor.privateMomentCard.acknowledgedSuffix")
+                : t("doctor.privateMomentCard.requestedTitle")}
             </p>
             <p className="mt-1 text-[16px] text-hv-ink">
-              Arrange a one-to-one conversation with Anjali.
+              {t("doctor.privateMoment.askedToSpeakAlone")}
             </p>
           </button>
         </div>
@@ -294,40 +347,40 @@ export function ConsultationWorkspacePage() {
         <div className="bg-hv-sidebar rounded-[16px] p-6 min-h-[434px] flex flex-col justify-between text-white">
           <div>
             <p className="text-[12px] font-bold tracking-[0.96px] text-hv-gold-leaf uppercase">
-              SHOW-ME CHECK
+              {t("doctor.showMe.title")}
             </p>
             <h2 className="mt-4 font-serifDisplay text-[32px] leading-tight text-white">
-              Confirm the next visit
+              {t("doctor.consultation.confirmNextVisitBtn")}
             </h2>
             <p className="mt-4 text-[18px] leading-relaxed text-white/95">
-              Invite Anjali to choose the appointment card that matches the written plan.
+              {t("doctor.consultation.examSupportSub")}
             </p>
           </div>
 
           <button
             type="button"
             onClick={() => navigate("/doctor/show-me")}
-            className="mt-8 w-full h-[52px] bg-white border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[16px] font-bold hover:bg-hv-mint-card transition-colors"
+            className="mt-8 w-full min-h-[52px] px-4 py-2 bg-white border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[16px] font-bold hover:bg-hv-mint-card transition-colors"
           >
-            Check understanding &nbsp;&nbsp;→
+            {t("doctor.consultation.toolCheckUnderstanding")} &nbsp;&nbsp;→
           </button>
         </div>
       </div>
 
-      <div className="mt-8 flex items-center justify-between gap-4">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <button
           type="button"
           onClick={() => navigate("/doctor/consultation/HV-042")}
-          className="h-[52px] px-6 bg-white border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[16px] font-bold hover:bg-hv-mint-card/40"
+          className="min-h-[52px] px-6 py-2 bg-white border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[16px] font-bold hover:bg-hv-mint-card/40"
         >
-          ‹ &nbsp;Back
+          ‹ &nbsp;{t("common.back")}
         </button>
         <button
           type="button"
           onClick={() => navigate("/doctor/summary-close")}
-          className="h-[52px] px-8 bg-hv-sidebar text-white rounded-[14px] text-[16px] font-bold hover:bg-[#063b33]"
+          className="min-h-[52px] px-8 py-2 bg-hv-sidebar text-white rounded-[14px] text-[16px] font-bold hover:bg-[#063b33]"
         >
-          Finish consultation
+          {t("doctor.consultation.finishConsultationBtn")}
         </button>
       </div>
     </div>

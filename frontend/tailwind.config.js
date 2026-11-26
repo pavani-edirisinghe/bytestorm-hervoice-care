@@ -4,8 +4,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"DM Sans"', "system-ui", "sans-serif"],
+        sans: ['"DM Sans"', '"Noto Sans Sinhala"', '"Noto Sans Tamil"', "system-ui", "sans-serif"],
         serifDisplay: ['"DM Serif Display"', "Georgia", "serif"],
+        sinhala: ['"Noto Sans Sinhala"', '"Abhaya Libre"', "sans-serif"],
+        tamil: ['"Noto Sans Tamil"', "sans-serif"],
       },
       colors: {
         forest: "#084a40",

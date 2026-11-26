@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hervoice-care-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hervoice}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hervoice_dev_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-hervoice_care}
+    ports:
+      - "${POSTGRES_PORT:-5435}:5432"
+    volumes:
+      - hervoice_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hervoice} -d ${POSTGRES_DB:-hervoice_care}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  hervoice_pgdata:

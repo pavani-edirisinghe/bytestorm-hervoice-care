@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
 import tickIconUrl from "../../assets/figma/icon-tick.svg";
-import type { PrivateMomentAlert } from "../../types";
+import { useAuth } from "../../context/AuthContext";
+import type { PrivateMomentAlert } from "@hervoice/shared";
 
 interface PrivateMomentCardProps {
   alert: PrivateMomentAlert | null;
@@ -18,10 +20,13 @@ export function PrivateMomentCard({
   onAcknowledge,
   onResetDemoAlert,
 }: PrivateMomentCardProps) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+
   if (!alert || alert.acknowledged) {
     return (
       <section
-        aria-label="Alert status"
+        aria-label={t("doctor.privateMomentCard.noAlertsTitle")}
         className="min-h-[174px] bg-hv-mint-card border border-hv-border rounded-[16px] px-[23px] py-6 flex flex-col justify-center"
       >
         <div className="flex items-center gap-[16px]">
@@ -33,16 +38,16 @@ export function PrivateMomentCard({
             className="block shrink-0"
           />
           <p className="text-[20px] font-bold leading-[28px] text-hv-ink">
-            No new alerts
+            {t("doctor.privateMomentCard.noAlertsTitle")}
           </p>
         </div>
-        {onResetDemoAlert && (
+        {onResetDemoAlert && user?.role !== "DOCTOR" && (
           <button
             type="button"
             onClick={onResetDemoAlert}
-            className="mt-4 self-start text-[12px] font-bold text-hv-sidebar-active underline hover:text-hv-sidebar"
+            className="mt-4 self-start text-[12px] font-bold text-hv-sidebar-active underline hover:text-hv-sidebar text-left"
           >
-            Restore demo Private Moment alert
+            {t("doctor.privateMomentCard.restoreDemoBtn")}
           </button>
         )}
       </section>
@@ -51,14 +56,14 @@ export function PrivateMomentCard({
 
   return (
     <section
-      aria-label="Private Moment alert"
+      aria-label={t("doctor.privateMomentCard.requestedTitle")}
       className="min-h-[174px] bg-hv-alert-bg border border-hv-alert-border rounded-[16px] p-[15px] flex flex-col justify-between"
     >
       <div>
         <h2 className="text-[16px] font-bold leading-normal text-hv-alert-text">
-          Private Moment requested
+          {t("doctor.privateMomentCard.requestedTitle")}
         </h2>
-        <p className="mt-[10px] text-[18px] font-normal leading-[27px] text-hv-ink">
+        <p className="mt-[10px] text-[17px] font-normal leading-[26px] text-hv-ink">
           {alert.message}
         </p>
       </div>
@@ -67,9 +72,11 @@ export function PrivateMomentCard({
         type="button"
         disabled={acknowledging}
         onClick={onAcknowledge}
-        className="mt-4 w-[176px] h-[48px] bg-hv-sidebar hover:bg-[#063b33] disabled:opacity-70 text-white rounded-[14px] text-[16px] font-bold leading-none flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hv-sidebar-active"
+        className="mt-4 min-w-[176px] min-h-[48px] px-4 py-2 bg-hv-sidebar hover:bg-[#063b33] disabled:opacity-70 text-white rounded-[14px] text-[15px] font-bold leading-snug flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-hv-sidebar-active"
       >
-        {acknowledging ? "Acknowledging…" : "Acknowledge"}
+        {acknowledging
+          ? t("doctor.privateMomentCard.acknowledgingBtn")
+          : t("doctor.privateMomentCard.acknowledgeBtn")}
       </button>
     </section>
   );

@@ -1,13 +1,14 @@
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useDoctorWorkflow } from "../../context/DoctorWorkflowContext";
-import type { SafetyAnswer } from "../../types";
+import type { SafetyAnswer } from "@hervoice/shared";
 
 /**
  * D5-S (Safe), D5-N (Not sure), D5-H (Needs help), D5-B (Blurred privacy veil).
- * Clearly marked simulated private portal state — never appears in shared summary.
  */
 export function SafetyCheckPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const {
     alert,
     setSafetyAnswer,
@@ -16,30 +17,39 @@ export function SafetyCheckPage() {
   } = useDoctorWorkflow();
 
   const answerOptions: { id: SafetyAnswer; label: string }[] = [
-    { id: "safe", label: "Safe" },
-    { id: "not_sure", label: "Not sure" },
-    { id: "needs_help", label: "Needs help" },
+    { id: "safe", label: t("doctor.safetyCheck.safeOption") },
+    { id: "not_sure", label: t("doctor.safetyCheck.notSureOption") },
+    { id: "needs_help", label: t("doctor.safetyCheck.needsHelpOption") },
   ];
 
   const answerDisplay =
     alert.safetyAnswer === "safe"
-      ? { text: "✓  I feel safe", cls: "text-hv-sidebar-active" }
+      ? {
+          text: t("doctor.safetyCheck.safeOption"),
+          cls: "text-hv-sidebar-active",
+        }
       : alert.safetyAnswer === "not_sure"
-        ? { text: "I am not sure", cls: "text-[#805b12]" }
-        : { text: "I need help", cls: "text-[#a63e3e]" };
+        ? {
+            text: t("doctor.safetyCheck.notSureOption"),
+            cls: "text-[#805b12]",
+          }
+        : {
+            text: t("doctor.safetyCheck.needsHelpOption"),
+            cls: "text-[#a63e3e]",
+          };
 
   return (
     <div className="max-w-[960px]">
-      <h1 className="text-[28px] sm:text-[32px] font-bold leading-[42px] tracking-[-1.6px] text-hv-ink">
-        Safety check result
+      <h1 className="text-[28px] sm:text-[32px] font-bold leading-[42px] tracking-[-1.2px] text-hv-ink">
+        {t("doctor.safetyCheck.title")}
       </h1>
       <p className="mt-1 text-[16px] sm:text-[18px] leading-[27px] text-hv-muted">
-        Private · visible only while the patient is alone
+        {t("doctor.safetyCheck.subtitle")}
       </p>
 
       <div className="mt-5 bg-hv-status-warn-bg rounded-[16px] px-6 py-4">
         <p className="text-[16px] font-bold text-[#805b12]">
-          This never appears in the shared summary.
+          {t("clinicalReviewGlossary.safetyNeverInSharedSummary")}
         </p>
       </div>
 
@@ -52,9 +62,9 @@ export function SafetyCheckPage() {
               key={opt.id}
               type="button"
               onClick={() => setSafetyAnswer(opt.id)}
-              className={`h-[48px] w-[160px] rounded-[18px] text-[14px] border transition-colors ${
+              className={`min-h-[48px] min-w-[160px] px-4 py-2 rounded-[18px] text-[14px] border transition-colors ${
                 selected
-                  ? "bg-hv-mint-chip border-hv-sidebar-active text-[#065f46]"
+                  ? "bg-hv-mint-chip border-hv-sidebar-active text-[#065f46] font-semibold"
                   : "bg-white border-hv-border-soft text-[#065f46] hover:bg-hv-page"
               }`}
             >
@@ -68,7 +78,7 @@ export function SafetyCheckPage() {
       <div className="relative mt-4 bg-white border border-hv-border rounded-[16px] min-h-[136px] p-6 overflow-hidden">
         <div className={alert.safetyBlurred ? "blur-[6px] select-none" : ""}>
           <p className="text-[20px] font-bold leading-[28px] text-hv-ink">
-            Anjali&apos;s answer
+            {t("doctor.safetyCheck.answerLabel")}
           </p>
           <p className={`mt-4 text-[25px] font-bold leading-[32px] ${answerDisplay.cls}`}>
             {answerDisplay.text}
@@ -78,7 +88,7 @@ export function SafetyCheckPage() {
         {alert.safetyBlurred && (
           <div className="absolute inset-0 bg-white/85 flex items-center justify-center px-6">
             <p className="text-[20px] font-bold text-hv-sidebar-active text-center">
-              Hidden. Tap the switch to show.
+              {t("doctor.safetyCheck.hiddenMsg")}
             </p>
           </div>
         )}
@@ -91,19 +101,19 @@ export function SafetyCheckPage() {
             <div className={alert.safetyBlurred ? "blur-[6px] select-none" : ""}>
               <h2 className="text-[20px] font-bold leading-[28px] text-hv-ink">
                 {alert.safetyAnswer === "needs_help"
-                  ? "Follow your hospital protocol."
-                  : "Offer support gently if needed."}
+                  ? t("doctor.safetyCheck.needsHelpOption")
+                  : t("doctor.safetyCheck.notSureOption")}
               </h2>
-              <p className="mt-4 text-[18px] leading-[27px] text-hv-ink">
+              <p className="mt-4 text-[17px] leading-[26px] text-hv-ink">
                 {alert.safetyAnswer === "needs_help"
-                  ? "Offer the support-centre referral. Do not contact anyone without the patient's consent."
-                  : "Let the patient set the pace. Do not contact anyone without consent."}
+                  ? t("clinicalReviewGlossary.safetyHelpProtocol")
+                  : t("clinicalReviewGlossary.safetyUnsureProtocol")}
               </p>
             </div>
             {alert.safetyBlurred && (
               <div className="absolute inset-0 bg-white/85 flex items-center justify-center px-6">
                 <p className="text-[20px] font-bold text-hv-sidebar-active text-center">
-                  Hidden. Tap the switch to show.
+                  {t("doctor.safetyCheck.hiddenMsg")}
                 </p>
               </div>
             )}
@@ -114,13 +124,13 @@ export function SafetyCheckPage() {
               htmlFor="safety-confidential-note"
               className="block text-[14px] font-bold text-hv-ink mb-2"
             >
-              Confidential note
+              {t("doctor.safetyCheck.confidentialNoteLabel")}
             </label>
             <textarea
               id="safety-confidential-note"
               value={alert.confidentialNote}
               onChange={(e) => setConfidentialNote(e.target.value)}
-              placeholder="Stays in this portal only"
+              placeholder={t("doctor.safetyCheck.confidentialNotePlaceholder")}
               rows={4}
               className="w-full p-3.5 bg-white border border-hv-border-soft rounded-[12px] text-[14px] text-hv-ink placeholder:text-hv-muted focus:outline-none focus:border-hv-sidebar-active"
             />
@@ -129,23 +139,29 @@ export function SafetyCheckPage() {
       )}
 
       {/* Screen privacy (blur) toggle */}
-      <div className="mt-8 bg-white border border-hv-border rounded-[16px] h-[64px] px-6 flex items-center justify-between">
+      <div className="mt-8 bg-white border border-hv-border rounded-[16px] min-h-[64px] px-6 py-3 flex items-center justify-between gap-4">
         <span className="text-[16px] font-bold text-hv-ink">
-          Screen privacy (blur)
+          {t("doctor.safetyCheck.blurLabel")}
         </span>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 shrink-0">
           <span
             className={`text-[16px] font-bold ${
               alert.safetyBlurred ? "text-hv-sidebar-active" : "text-hv-muted"
             }`}
           >
-            {alert.safetyBlurred ? "On" : "Off"}
+            {alert.safetyBlurred
+              ? t("doctor.settings.onLabel")
+              : t("doctor.settings.offLabel")}
           </span>
           <button
             type="button"
             role="switch"
             aria-checked={alert.safetyBlurred}
-            aria-label="Screen privacy blur"
+            aria-label={
+              alert.safetyBlurred
+                ? t("doctor.safetyCheck.hideAria")
+                : t("doctor.safetyCheck.showAria")
+            }
             onClick={() => setSafetyBlurred(!alert.safetyBlurred)}
             className={`relative w-[52px] h-[32px] rounded-full transition-colors ${
               alert.safetyBlurred ? "bg-hv-sidebar" : "bg-[#d5e5dc]"
@@ -165,21 +181,21 @@ export function SafetyCheckPage() {
         <button
           type="button"
           onClick={() => navigate("/doctor/private-moment")}
-          className="h-[56px] w-[272px] bg-white hover:bg-hv-mint-card/40 border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[16px] font-bold transition-colors"
+          className="min-h-[56px] min-w-[240px] px-6 py-2 bg-white hover:bg-hv-mint-card/40 border border-hv-border-btn text-hv-sidebar-active rounded-[14px] text-[16px] font-bold transition-colors"
         >
-          Back to Private Moment
+          {t("doctor.safetyCheck.backPrivateMomentBtn")}
         </button>
         <button
           type="button"
           onClick={() => navigate("/doctor/consultation/HV-042")}
-          className="h-[56px] w-[232px] bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
+          className="min-h-[56px] min-w-[220px] px-6 py-2 bg-hv-sidebar hover:bg-[#063b33] text-white rounded-[14px] text-[16px] font-bold transition-colors"
         >
-          Open consultation
+          {t("doctor.safetyCheck.openConsultationBtn")}
         </button>
       </div>
 
       <p className="mt-4 text-[14px] text-hv-muted">
-        Only this doctor can see this. Nobody is contacted automatically.
+        {t("clinicalReviewGlossary.safetySafeProtocol")}
       </p>
     </div>
   );
